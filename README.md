@@ -31,12 +31,16 @@ The public BTC MA200 example uses daily strategy returns and a frozen BTC/USDT s
 
 ## Run locally
 
-With Python 3.9–3.12 in a virtual environment, install the package and run the same example offline.
+With Python 3.9–3.12, run the following in a terminal on macOS or Linux. The first two commands create and activate a local environment.
 
 ```bash
+python3 -m venv .qsx-venv
+source .qsx-venv/bin/activate
 python -m pip install qsx-score-free==0.4.1
 qsx-score --demo --lang zh
 ```
+
+On Windows, run `py -m venv .qsx-venv` in Command Prompt, then `.qsx-venv\Scripts\activate.bat`. Follow with the same install and demo commands.
 
 For English, use `qsx-score --demo`. Other supported languages are `ja`, `ko`, `es` and `pt-BR`. 本地样例已经包含策略收益和 BTC 对照价格，安装后无须下载数据或克隆仓库。
 
