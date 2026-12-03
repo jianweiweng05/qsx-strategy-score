@@ -29,6 +29,8 @@ Sample insufficiency and missing random-control evidence withhold the metal tier
 
 Reports include `core_version`, `scoring_version`, profile, trial-count status, RNG defaults, normalized `input_hash`, and `benchmark_hash` for the source benchmark snapshot. The input hash includes the normalized return values/timestamps, input caliber, original NAV anchor and available trade entry/exit metadata; filenames are excluded. Retain raw source snapshots separately if byte-level provenance is required.
 
+For the v0.4.1 BTC MA200 demo, the SHA-256 of the returns CSV is `490e4becb1b1028b60f809e27478e95f39a607861a9ae4a22a1823e722b345c7`. The benchmark CSV is `7a8038a8a345709dc61e8517fcf5a4d15c47a6c58ab008014a84e30aa846d6e8`. Compare these file hashes across machines. Pandas 2.3.3 and 3.1.2 parsed some returns in this file less than 1e-16 apart. These differences change the normalized `input_hash`. Both environments produce 79.6, the same grade and the same displayed comparison. For identical normalized hashes, use the same parser version and benchmark snapshot.
+
 Default random control uses seed 12345 and 128 simulations; bootstrap routines also use seed 12345. Monte Carlo allows at most 4,000,000 elements per large work array, including padding, and at least 300 simulations. It skips oversized paths before RNG/index allocations. This is a per-array bound, not a claim about total process peak memory. The release tag, dependency versions and parameter overrides belong in every later calibration manifest.
 
 ## v0.4.1 comparisons and formats

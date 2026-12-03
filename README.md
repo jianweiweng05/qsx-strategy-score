@@ -27,7 +27,7 @@ Lower return and smaller drawdown than holding. Random timing: N/A.
 2017-08-17 – 2026-06-26 · 3,236 daily returns.
 <!-- demo:end -->
 
-The public BTC MA200 example uses daily strategy returns and a frozen BTC/USDT spot closing-price series from Binance. The annualized returns and drawdowns above refer to the common comparison window. Search trials are unknown. [Strategy CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-ma200-returns.csv) · [Benchmark CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-close.csv)
+The public BTC MA200 example uses daily strategy returns and a frozen BTC/USDT spot closing-price series from Binance. The annualized returns and drawdowns above refer to the common comparison window. Search trials are unknown. [Strategy CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-ma200-returns.csv) · [Benchmark CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-close.csv) · [File checksums](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/docs/input-comparison-contract.md#reproduction)
 
 ## Run locally
 
