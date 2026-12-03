@@ -3,9 +3,6 @@
 (function() {
   'use strict';
 
-  const DEFAULT_API_BASE = 'https://www.quantscopex.com';
-  const LEGACY_LOCAL_API_PATTERN = /^https?:\/\/(?:127\.0\.0\.1|localhost):8001\/?$/i;
-  const LEGACY_API_BASE_PATTERN = /^https:\/\/api\.quantscopex\.com\/?$/i;
   const MODAL_COPY = {
     zh: {
       autoDetect: '自动检测',
@@ -190,20 +187,6 @@
            );
   }
 
-  async function getApiBase() {
-    try {
-      const saved = await chrome.storage.local.get(['apiBase']);
-      const apiBase = (saved.apiBase || DEFAULT_API_BASE).replace(/\/+$/, '');
-      if (LEGACY_LOCAL_API_PATTERN.test(apiBase) || LEGACY_API_BASE_PATTERN.test(apiBase)) {
-        await chrome.storage.local.set({ apiBase: DEFAULT_API_BASE });
-        return DEFAULT_API_BASE;
-      }
-      return apiBase;
-    } catch (error) {
-      return DEFAULT_API_BASE;
-    }
-  }
-
   async function getPreferredLang() {
     try {
       const saved = await chrome.storage.local.get(['lang']);
@@ -246,8 +229,7 @@
   async function loadAssetsInto(select, lang = currentModalLang) {
     const fallback = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'SPY', 'QQQ', 'AAPL', 'TSLA'];
     try {
-      const response = await fetch(`${await getApiBase()}/api/score/assets`);
-      const payload = await response.json();
+      const payload = await QSXApi.assets(lang);
       const keys = Array.isArray(payload.assets)
         ? payload.assets.map((item) => item.key).filter(Boolean)
         : [];
@@ -270,7 +252,8 @@
 
   // 创建诊断按钮
   function createButton() {
-    const button = document.createElement('div');
+    const button = document.createElement('button');
+    button.type = 'button';
     button.id = 'qsx-diagnose-btn';
     button.innerHTML = `
       <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
@@ -330,6 +313,9 @@
     const copy = modalCopy(lang);
     modalElement = document.createElement('div');
     modalElement.id = 'qsx-modal';
+    modalElement.setAttribute('role', 'dialog');
+    modalElement.setAttribute('aria-modal', 'true');
+    modalElement.setAttribute('aria-label', 'QSX Strategy Score');
     modalElement.dataset.lang = lang;
     modalElement.innerHTML = `
       <div class="qsx-modal-content">
@@ -357,11 +343,11 @@
                 <button id="qsx-select-benchmark" class="qsx-btn qsx-btn-secondary" type="button">
                   ${escapeHtml(copy.benchmarkButton)}
                 </button>
-                <input type="file" id="qsx-benchmark-input" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm" style="display:none">
+                <input type="file" id="qsx-benchmark-input" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm" hidden>
                 <small id="qsx-benchmark-name">${escapeHtml(copy.benchmarkHint)}</small>
               </label>
             </div>
-            <input type="file" id="qsx-file-input" accept=".csv,.xlsx,.xls" style="display:none">
+            <input type="file" id="qsx-file-input" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm" hidden>
             <button id="qsx-select-file" class="qsx-btn qsx-btn-primary" type="button">
               ${escapeHtml(copy.selectFile)}
             </button>
@@ -378,11 +364,11 @@
             </div>
           </div>
 
-          <div id="qsx-result-area" class="qsx-result-area" style="display:none">
+          <div id="qsx-result-area" class="qsx-result-area">
             <!-- 结果显示区域 -->
           </div>
 
-          <div id="qsx-loading-area" class="qsx-loading-area" style="display:none">
+          <div id="qsx-loading-area" class="qsx-loading-area">
             <div class="qsx-spinner"></div>
             <p id="qsx-loading-text">${escapeHtml(copy.loading)}</p>
           </div>
@@ -461,29 +447,9 @@
     resultArea.style.display = 'none';
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('lang', lang);
       const assetSelect = document.getElementById('qsx-asset-select');
-      if (assetSelect?.value) {
-        formData.append('asset_key', assetSelect.value);
-      }
-      if (benchmarkFile) {
-        formData.append('benchmark_file', benchmarkFile);
-      }
-
-      const response = await fetch(`${await getApiBase()}/api/score`, {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || error.hint || error.error || modalCopy(lang).failed);
-      }
-
-      const result = await response.json();
-      displayResult(normalizeScorePayload(result, lang), lang);
+      const data = await QSXApi.scoreFile(file, benchmarkFile, assetSelect?.value || '', lang);
+      displayResult(normalizeScorePayload(data, lang), lang);
 
     } catch (error) {
       loadingArea.style.display = 'none';
@@ -513,21 +479,26 @@ function normalizeScorePayload(payload, lang) {
     // Consume the same public score contract as the website; never rescore in JS.
     if (!payload?.report) return payload;
     const report = payload.report;
-    const pillars = { ...(report.pillars || {}) };
+  const pillars = report.meta?.descriptive_only ? {} : { ...(report.pillars || {}) };
     delete pillars.Credibility;
+  if (!report.meta?.descriptive_only) {
     pillars['Path risk'] = { value: report.path_risk ?? report.overfit_risk ?? null, raw: {} };
+  }
     return {
       ...report,
       pillars,
       triage: payload.triage,
       headline_local: report.headline_local || report.meta?.headline_local || (lang === 'zh' ? (report.meta?.headline_zh || report.headline) : report.headline),
-      meta: { ...(report.meta || {}), resolved_asset: payload.resolved_asset || null },
+    meta: { ...(report.meta || {}), resolved_asset: payload.resolved_asset || null,
+      benchmark_source: report.meta?.benchmark_source || (payload.benchmark ? (payload.resolved_asset ? 'bundled_asset' : 'custom_file') : null) },
     };
   }
 
   // 显示结果
   function displayResult(data, lang = 'zh') {
     const c = modalCopy(lang);
+    const trade = data.meta?.trade_summary;
+    const labels = QSXApi.copy(lang);
     const loadingArea = document.getElementById('qsx-loading-area');
     const resultArea = document.getElementById('qsx-result-area');
 
@@ -535,11 +506,12 @@ function normalizeScorePayload(payload, lang) {
     resultArea.style.display = 'block';
 
     const gradeColors = {
-      'GOLD': '#FFD700',
-      'SILVER': '#C0C0C0',
-      'BRONZE': '#CD7F32',
-      'NEEDS WORK': '#FF6B6B',
-      'FLAGGED': '#E74C3C'
+      'GOLD': '#854d0e',
+      'SILVER': '#475569',
+      'BRONZE': '#78350f',
+      'PROVISIONAL': '#475569',
+      'NEEDS WORK': '#9f1239',
+      'FLAGGED': '#991b1b'
     };
 
     const edgeIcons = {
@@ -553,26 +525,33 @@ function normalizeScorePayload(payload, lang) {
     resultArea.innerHTML = `
       <div class="qsx-score-card">
         <div class="qsx-score-header">
-          <div class="qsx-score-number" style="color: ${gradeColors[data.grade] || '#666'}">
+          <div class="qsx-score-number">
             ${data.display == null ? 'N/A' : escapeHtml(String(data.display))}
           </div>
           <div class="qsx-score-grade">
-            <span class="qsx-badge" style="background: ${gradeColors[data.grade] || '#666'}">
-              ${escapeHtml(localizedGrade(data.grade, lang))}
+            <span class="qsx-badge">
+              ${data.meta?.descriptive_only ? 'N/A' : escapeHtml(localizedGrade(data.grade, lang))}
             </span>
           </div>
         </div>
 
         <div class="qsx-headline">
-          ${escapeHtml(data.headline_local || data.headline || '')}<p>${escapeHtml(searchNote(data.meta || {}, lang))} · ${escapeHtml(lang === 'zh' ? '仅日级代理比较，不是择时认证' : 'Daily proxy only; not timing certification')} ${data.meta?.random_control_unavailable_reason ? ' · N/A: ' + escapeHtml(lang === 'zh' ? data.meta.random_control_unavailable_detail_zh || data.meta.random_control_unavailable_reason : data.meta.random_control_unavailable_detail || data.meta.random_control_unavailable_reason) : ''} · core ${escapeHtml(String(data.meta?.core_version || 'unknown'))}</p>
+          ${escapeHtml(data.headline_local || data.headline || '')}
+          <p>${escapeHtml(searchNote(data.meta || {}, lang))} · ${escapeHtml(QSXApi.copy(lang).proxyNote)} · core ${escapeHtml(String(data.meta?.core_version || 'unknown'))}</p>
         </div>
 
         <div class="qsx-pillars">
+          ${data.meta?.descriptive_only && trade ? [
+            [labels.trades, trade.n_trades],
+            [labels.winRate, trade.win_rate == null ? 'N/A' : `${(trade.win_rate * 100).toFixed(1)}%`],
+            [labels.meanTrade, trade.mean_return == null ? 'N/A' : `${(trade.mean_return * 100).toFixed(1)}%`],
+            [labels.medianTrade, trade.median_return == null ? 'N/A' : `${(trade.median_return * 100).toFixed(1)}%`],
+          ].map(([label, value]) => `<div class="qsx-trade-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value ?? 'N/A'))}</strong></div>`).join('') : ''}
           ${Object.entries(data.pillars || {}).map(([name, pillar]) => `
             <div class="qsx-pillar">
               <div class="qsx-pillar-label">${escapeHtml(localizedPillarName(name, data, lang))}</div>
               <div class="qsx-pillar-bar">
-                <div class="qsx-pillar-fill" style="width: ${pillar.value || 0}%"></div>
+                <div class="qsx-pillar-fill"></div>
               </div>
               <div class="qsx-pillar-value">${pillar.value == null ? 'N/A' : Math.round(pillar.value)}</div>
             </div>
@@ -622,6 +601,12 @@ function normalizeScorePayload(payload, lang) {
       </div>
     `;
 
+    resultArea.querySelector('.qsx-badge').style.backgroundColor = gradeColors[data.grade] || '#475569';
+    const values = Object.values(data.pillars || {});
+    resultArea.querySelectorAll('.qsx-pillar-fill').forEach((fill, index) => {
+      const value = Number(values[index].value);
+      fill.style.width = `${Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0}%`;
+    });
     document.getElementById('qsx-analyze-another').addEventListener('click', () => {
       document.getElementById('qsx-file-input').value = '';
       document.getElementById('qsx-benchmark-input').value = '';
@@ -660,12 +645,9 @@ function normalizeScorePayload(payload, lang) {
           ${cta.evidence.slice(0, 3).map(item => `<strong>${escapeHtml(item)}</strong>`).join('')}
         </div>
         <div class="qsx-smart-actions">
-          <a href="${escapeHtml(cta.primaryUrl)}" target="_blank" rel="noopener noreferrer" class="qsx-btn qsx-btn-primary">
+          ${cta.primaryUrl ? `<a href="${escapeHtml(cta.primaryUrl)}" target="_blank" rel="noopener noreferrer" class="qsx-btn qsx-btn-primary">
             ${escapeHtml(cta.button)}
-          </a>
-          <a href="${escapeHtml(cta.secondaryUrl)}" target="_blank" rel="noopener noreferrer" class="qsx-btn qsx-btn-secondary">
-            ${escapeHtml(cta.secondaryLabel)}
-          </a>
+          </a>` : `<p>${escapeHtml(cta.button)}</p>`}
         </div>
       </div>
     `;
@@ -788,12 +770,17 @@ function normalizeScorePayload(payload, lang) {
 
   // 初始化
   function init() {
-    // 每秒检查一次是否在 Strategy Tester 页面
-    setInterval(() => {
-      if (isStrategyTesterPage() && !document.getElementById('qsx-diagnose-btn')) {
-        injectButton();
-      }
-    }, 1000);
+    let pending = false;
+    const inspect = () => {
+      if (pending || document.getElementById('qsx-diagnose-btn')) return;
+      pending = true;
+      setTimeout(() => {
+        pending = false;
+        if (!document.getElementById('qsx-diagnose-btn') && isStrategyTesterPage()) injectButton();
+      }, 1000);
+    };
+    new MutationObserver(inspect).observe(document.body, { childList: true, subtree: true });
+    inspect();
   }
 
   init();

@@ -2,6 +2,8 @@
 
 /* 诊断按钮 */
 #qsx-diagnose-btn {
+  border: 0;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -47,6 +49,8 @@
 /* 弹窗内容 */
 .qsx-modal-content {
   background: #ffffff;
+  color: #1f2937;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   border-radius: 16px;
   width: 90%;
   max-width: 600px;
@@ -192,6 +196,13 @@
 }
 
 /* 按钮 */
+.qsx-trade-stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  gap: 16px;
+}
+
 .qsx-btn {
   display: inline-block;
   padding: 12px 24px;
@@ -280,6 +291,11 @@
 }
 
 /* 结果卡片 */
+#qsx-result-area,
+#qsx-loading-area {
+  display: none;
+}
+
 .qsx-score-card {
   animation: fadeIn 0.3s;
 }
@@ -306,6 +322,7 @@
   font-size: 14px;
   font-weight: 600;
   color: white;
+  background: #475569;
 }
 
 .qsx-headline {

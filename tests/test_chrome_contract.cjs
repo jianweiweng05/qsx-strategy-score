@@ -33,6 +33,7 @@ const getElement = id => elements[id] || (elements[id] = { textContent: '', inne
 const context = {
   document: { getElementById: getElement }, langInput: { value: 'en' },
   localizedGrade: x => x, localizedPillarName: x => x, localizedEdge: x => x,
+  QSXApi: { copy: () => ({proxyNote: 'Daily proxy comparison'}) },
   escapeHtml: String, uiCopy: () => ({}), searchNote: () => 'Search trials: unknown',
   renderDiagnosticDetails: () => '', renderSmartCTA: () => '',
 };

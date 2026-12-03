@@ -1,0 +1,41 @@
+name: Chrome extension
+
+on:
+  push:
+    branches: [main]
+    paths: ['chrome-extension/**', 'tests/*chrome*', 'scripts/package_chrome_extension.sh', '.github/workflows/chrome.yml']
+  pull_request:
+    paths: ['chrome-extension/**', 'tests/*chrome*', 'scripts/package_chrome_extension.sh', '.github/workflows/chrome.yml']
+  workflow_dispatch:
+
+jobs:
+  chrome:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Test message transport and build core fixtures
+        run: |
+          python -m pip install .
+          node --test tests/test_chrome_contract.cjs tests/test_chrome_transport.cjs
+          python tests/build_chrome_fixtures.py "$RUNNER_TEMP/qsx-chrome-fixtures"
+      - name: Install the isolated test browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qsx-chrome-tests" playwright@1.61.1
+          "$RUNNER_TEMP/qsx-chrome-tests/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test popup and TradingView content script
+        env:
+          QSX_CHROME_FIXTURES: ${{ runner.temp }}/qsx-chrome-fixtures
+          QSX_PLAYWRIGHT_MODULE: ${{ runner.temp }}/qsx-chrome-tests/node_modules/playwright
+        run: node tests/test_chrome_browser.cjs
+      - name: Package the complete extension
+        run: bash scripts/package_chrome_extension.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qsx-strategy-score-chrome
+          path: dist/qsx-strategy-score-chrome-*.zip

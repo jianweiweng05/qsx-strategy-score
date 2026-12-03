@@ -476,9 +476,8 @@ def test_chrome_score_requests_forward_selected_language():
     popup = (ROOT / "chrome-extension" / "popup.js").read_text()
     content = (ROOT / "chrome-extension" / "content.js").read_text()
 
-    assert "formData.append('lang', langInput.value);" in popup
-    assert "formData.append('lang', lang);" in content
-    assert "formData.append('lang', langInput.value);" in popup
+    assert "QSXApi.scoreFile(state.file, state.benchmarkFile, assetInput.value, langInput.value)" in popup
+    assert "QSXApi.scoreFile(file, benchmarkFile, assetSelect?.value || '', lang)" in content
     assert "report.headline_local || report.meta?.headline_local" in popup
     assert "report.headline_local || report.meta?.headline_local" in content
 
@@ -488,15 +487,15 @@ def test_chrome_release_metadata_and_share_copy_cover_all_locales():
     popup_html = (ROOT / "chrome-extension" / "popup.html").read_text()
     popup = (ROOT / "chrome-extension" / "popup.js").read_text()
 
-    assert manifest["version"] == "1.4.0"
+    assert manifest["version"] == "1.4.1"
     assert 'id="app-version"' in popup_html
-    assert '>v1.3.2</span>' in popup_html
+    assert 'id="app-version" class="version"></span>' in popup_html
     assert "const SHARE_COPY = {" in popup
     for locale in SUPPORTED_LANGS:
         assert f"{locale}:" in popup or f"'{locale}':" in popup
     assert "text: shareCopy(score)" in popup
     assert "const title = shareCopy(score);" in popup
-    assert "langInput.value === 'en' ? '' : `${langInput.value}/`" in popup
+    assert "langInput.value === 'zh' ? 'zh/' : ''" in popup
     assert "ja: {" in popup and "bars: 'データ点'" in popup
     assert "ko: {" in popup and "bars: '개 데이터 포인트'" in popup
     assert "es: {" in popup and "bars: 'datos'" in popup

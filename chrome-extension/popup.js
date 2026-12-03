@@ -1,6 +1,4 @@
 const DEFAULT_API_BASE = 'https://www.quantscopex.com';
-const LEGACY_LOCAL_API_PATTERN = /^https?:\/\/(?:127\.0\.0\.1|localhost):8001\/?$/i;
-const LEGACY_API_BASE_PATTERN = /^https:\/\/api\.quantscopex\.com\/?$/i;
 const UI_COPY = {
   zh: {
     apiLabel: 'API 地址',
@@ -8,7 +6,7 @@ const UI_COPY = {
     autoDetect: '自动检测',
     langLabel: '语言',
     strategyFileTitle: '选择策略文件',
-    strategyFileHint: 'CSV / TSV / Excel，最大 5 MB',
+    strategyFileHint: 'CSV / TSV / Excel，最大 8 MB',
     benchmarkTitle: '可选：上传基准资产 K 线',
     benchmarkHint: '包含日期和收盘价，用于持有与随机择时对比',
     scoreButton: '开始评分',
@@ -35,7 +33,7 @@ const UI_COPY = {
     autoDetect: 'Auto-detect',
     langLabel: 'Language',
     strategyFileTitle: 'Choose strategy file',
-    strategyFileHint: 'CSV / TSV / Excel, max 5 MB',
+    strategyFileHint: 'CSV / TSV / Excel, max 8 MB',
     benchmarkTitle: 'Optional: upload benchmark price/K-line',
     benchmarkHint: 'date + close/price for hold and random-timing tests',
     scoreButton: 'Score strategy',
@@ -61,7 +59,7 @@ const UI_COPY = {
     autoDetect: '自動検出',
     langLabel: '言語',
     strategyFileTitle: '戦略ファイルを選択',
-    strategyFileHint: 'CSV / TSV / Excel、最大5 MB',
+    strategyFileHint: 'CSV / TSV / Excel、最大8 MB',
     benchmarkTitle: '任意：基準価格/Kラインをアップロード',
     benchmarkHint: 'date + close/priceで保有・ランダム検査',
     scoreButton: 'スコア計算',
@@ -87,7 +85,7 @@ const UI_COPY = {
     autoDetect: '자동 감지',
     langLabel: '언어',
     strategyFileTitle: '전략 파일 선택',
-    strategyFileHint: 'CSV / TSV / Excel, 최대 5 MB',
+    strategyFileHint: 'CSV / TSV / Excel, 최대 8 MB',
     benchmarkTitle: '선택: 기준 가격/K-line 업로드',
     benchmarkHint: 'date + close/price로 보유/랜덤 타이밍 검사',
     scoreButton: '전략 점수 계산',
@@ -113,7 +111,7 @@ const UI_COPY = {
     autoDetect: 'Auto-detectar',
     langLabel: 'Idioma',
     strategyFileTitle: 'Elegir archivo de estrategia',
-    strategyFileHint: 'CSV / TSV / Excel, máx. 5 MB',
+    strategyFileHint: 'CSV / TSV / Excel, máx. 8 MB',
     benchmarkTitle: 'Opcional: subir precio/K-line de referencia',
     benchmarkHint: 'date + close/price para hold y timing aleatorio',
     scoreButton: 'Puntuar estrategia',
@@ -139,7 +137,7 @@ const UI_COPY = {
     autoDetect: 'Auto-detectar',
     langLabel: 'Idioma',
     strategyFileTitle: 'Escolher arquivo da estratégia',
-    strategyFileHint: 'CSV / TSV / Excel, máx. 5 MB',
+    strategyFileHint: 'CSV / TSV / Excel, máx. 8 MB',
     benchmarkTitle: 'Opcional: enviar preço/K-line de referência',
     benchmarkHint: 'date + close/price para hold e timing aleatório',
     scoreButton: 'Pontuar estratégia',
@@ -352,11 +350,11 @@ const DIAGNOSTIC_COPY = {
 const ARTIFACT_COPY = {
   zh: {
     title: '保存并分享这次结果',
-    subtitle: '分享评分卡，或保存三页免费诊断报告。',
+    subtitle: '分享评分卡，或保存免费诊断报告。',
     share: '分享评分卡',
     preparing: '正在生成…',
     png: '下载 PNG',
-    pdf: '三页 PDF',
+    pdf: 'PDF',
     email: '发送 PNG + PDF',
     consent: '同时接收少量 QuantScopeX 产品更新。可选，可随时退订。',
     sent: '已发送，请查收邮箱。',
@@ -364,34 +362,34 @@ const ARTIFACT_COPY = {
   },
   en: {
     title: 'Keep and share this result',
-    subtitle: 'Share the scorecard, or keep the three-page free diagnostic.',
+    subtitle: 'Share the scorecard, or keep the free diagnostic.',
     share: 'Share scorecard',
     preparing: 'Preparing...',
     png: 'PNG',
-    pdf: '3-page PDF',
+    pdf: 'PDF',
     email: 'Email PNG + PDF',
     consent: 'Also send occasional QuantScopeX product updates. Optional; unsubscribe anytime.',
     sent: 'Sent. Check your inbox.',
     failed: 'That did not work. Please try again.',
   },
   ja: {
-    title: 'この結果を保存・共有', subtitle: 'スコアカードを共有するか、3ページの無料診断を保存します。',
-    share: 'スコアカードを共有', preparing: '生成中...', png: 'PNG', pdf: '3ページPDF', email: 'PNG + PDFをメール送信',
+    title: 'この結果を保存・共有', subtitle: 'スコアカードを共有するか、無料診断を保存します。',
+    share: 'スコアカードを共有', preparing: '生成中...', png: 'PNG', pdf: 'PDF', email: 'PNG + PDFをメール送信',
     consent: 'QuantScopeXの製品更新も受け取る（任意、いつでも配信停止可）。', sent: '送信しました。受信トレイを確認してください。', failed: '処理に失敗しました。もう一度お試しください。',
   },
   ko: {
-    title: '결과 저장 및 공유', subtitle: '스코어카드를 공유하거나 3페이지 무료 진단을 보관하세요.',
-    share: '스코어카드 공유', preparing: '준비 중...', png: 'PNG', pdf: '3페이지 PDF', email: 'PNG + PDF 이메일 보내기',
+    title: '결과 저장 및 공유', subtitle: '스코어카드를 공유하거나 무료 진단을 보관하세요.',
+    share: '스코어카드 공유', preparing: '준비 중...', png: 'PNG', pdf: 'PDF', email: 'PNG + PDF 이메일 보내기',
     consent: 'QuantScopeX 제품 업데이트도 받기 (선택 사항, 언제든 구독 취소 가능).', sent: '보냈습니다. 받은 편지함을 확인하세요.', failed: '처리하지 못했습니다. 다시 시도하세요.',
   },
   es: {
     title: 'Guardar y compartir este resultado', subtitle: 'Comparte la tarjeta o guarda el diagnóstico gratuito de tres páginas.',
-    share: 'Compartir tarjeta', preparing: 'Preparando...', png: 'PNG', pdf: 'PDF de 3 páginas', email: 'Enviar PNG + PDF',
+    share: 'Compartir tarjeta', preparing: 'Preparando...', png: 'PNG', pdf: 'PDF', email: 'Enviar PNG + PDF',
     consent: 'Recibir también actualizaciones de QuantScopeX (opcional; puedes cancelar cuando quieras).', sent: 'Enviado. Revisa tu bandeja de entrada.', failed: 'No se pudo completar. Inténtalo de nuevo.',
   },
   'pt-BR': {
     title: 'Salvar e compartilhar este resultado', subtitle: 'Compartilhe o scorecard ou guarde o diagnóstico gratuito de três páginas.',
-    share: 'Compartilhar scorecard', preparing: 'Preparando...', png: 'PNG', pdf: 'PDF de 3 páginas', email: 'Enviar PNG + PDF',
+    share: 'Compartilhar scorecard', preparing: 'Preparando...', png: 'PNG', pdf: 'PDF', email: 'Enviar PNG + PDF',
     consent: 'Receber também atualizações da QuantScopeX (opcional; cancele quando quiser).', sent: 'Enviado. Confira sua caixa de entrada.', failed: 'Não foi possível concluir. Tente novamente.',
   },
 };
@@ -499,6 +497,7 @@ function artifactCopy(lang = langInput?.value) {
 }
 
 function shareCopy(score, lang = langInput?.value) {
+  if (score == null || score === '-') return state.result?.headline_local || 'QSX Strategy Score';
   return (SHARE_COPY[lang] || SHARE_COPY.en)(score);
 }
 
@@ -579,15 +578,10 @@ function applyLanguage() {
   artifactConsentCopy.textContent = artifact.consent;
 }
 
-function normalizeSavedApiBase(value) {
-  const apiBase = cleanApiBase(value);
-  return LEGACY_LOCAL_API_PATTERN.test(apiBase) || LEGACY_API_BASE_PATTERN.test(apiBase) ? DEFAULT_API_BASE : apiBase;
-}
-
 async function loadSettings() {
   if (!globalThis.chrome?.storage) return;
   const saved = await chrome.storage.local.get(['apiBase', 'lang']);
-  const apiBase = normalizeSavedApiBase(saved.apiBase);
+  const apiBase = DEFAULT_API_BASE;
   apiBaseInput.value = apiBase;
   if (saved.apiBase && apiBase !== cleanApiBase(saved.apiBase)) {
     await chrome.storage.local.set({ apiBase });
@@ -598,8 +592,7 @@ async function loadSettings() {
 async function loadAssets() {
   const fallback = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'SPY', 'QQQ', 'AAPL', 'TSLA'];
   try {
-    const response = await fetch(`${cleanApiBase(apiBaseInput.value)}/api/score/assets`);
-    const payload = await response.json();
+    const payload = await QSXApi.assets(langInput.value);
     const keys = Array.isArray(payload.assets)
       ? payload.assets.map((item) => item.key).filter(Boolean)
       : [];
@@ -647,23 +640,8 @@ async function scoreFile() {
   saveSettings();
   showView('loading');
 
-  const formData = new FormData();
-  formData.append('file', state.file);
-  formData.append('lang', langInput.value);
-  if (assetInput.value) formData.append('asset_key', assetInput.value);
-  if (state.benchmarkFile) {
-    formData.append('benchmark_file', state.benchmarkFile);
-  }
-
   try {
-    const response = await fetch(`${cleanApiBase(apiBaseInput.value)}/api/score`, {
-      method: 'POST',
-      body: formData,
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(payload.detail || payload.hint || payload.error || `HTTP ${response.status}`);
-    }
+    const payload = await QSXApi.scoreFile(state.file, state.benchmarkFile, assetInput.value, langInput.value);
     state.result = normalizeScorePayload(payload, langInput.value);
     renderResult(state.result);
     showView('result');
@@ -766,7 +744,7 @@ async function shareScorecard() {
 
 function sharePlatform(platform) {
   const score = state.result?.display ?? state.result?.overall ?? '-';
-  const localePath = langInput.value === 'en' ? '' : `${langInput.value}/`;
+  const localePath = langInput.value === 'zh' ? 'zh/' : '';
   const scoreUrl = `https://www.quantscopex.com/${localePath}score`;
   const title = shareCopy(score);
   const urls = {
@@ -819,15 +797,18 @@ function normalizeScorePayload(payload, lang) {
   // Consume the same public score contract as the website; never rescore in JS.
   if (!payload?.report) return payload;
   const report = payload.report;
-  const pillars = { ...(report.pillars || {}) };
+  const pillars = report.meta?.descriptive_only ? {} : { ...(report.pillars || {}) };
   delete pillars.Credibility;
-  pillars['Path risk'] = { value: report.path_risk ?? report.overfit_risk ?? null, raw: {} };
+  if (!report.meta?.descriptive_only) {
+    pillars['Path risk'] = { value: report.path_risk ?? report.overfit_risk ?? null, raw: {} };
+  }
   return {
     ...report,
     pillars,
     triage: payload.triage,
     headline_local: report.headline_local || report.meta?.headline_local || (lang === 'zh' ? (report.meta?.headline_zh || report.headline) : report.headline),
-    meta: { ...(report.meta || {}), resolved_asset: payload.resolved_asset || null },
+    meta: { ...(report.meta || {}), resolved_asset: payload.resolved_asset || null,
+      benchmark_source: report.meta?.benchmark_source || (payload.benchmark ? (payload.resolved_asset ? 'bundled_asset' : 'custom_file') : null) },
   };
 }
 
@@ -835,7 +816,7 @@ function renderResult(data) {
   const display = data.display ?? data.overall;
   document.getElementById('score-number').textContent = Number.isFinite(display) ? Number(display).toFixed(1) : 'N/A';
   const grade = data.grade || data.tier || data.judgement || '--';
-  document.getElementById('score-grade').textContent = localizedGrade(grade);
+  document.getElementById('score-grade').textContent = data.meta?.descriptive_only ? 'N/A' : localizedGrade(grade);
   document.getElementById('score-headline').textContent = data.headline_local || data.headline || '';
 
   const pillars = Object.entries(data.pillars || {});
@@ -853,12 +834,14 @@ function renderResult(data) {
 
   const meta = data.meta || {};
   const copy = uiCopy();
-  const asset = meta.resolved_asset || copy.noAsset;
   const source = meta.benchmark_source === 'custom_file' ? copy.customBenchmark : meta.benchmark_source === 'bundled_asset' ? copy.bundledBenchmark : '';
+  const asset = meta.resolved_asset || (source ? '' : copy.noAsset);
   const bars = meta.n ? `${meta.n} ${copy.bars}` : '';
   const years = meta.span_years ? `${Number(meta.span_years).toFixed(2)} ${copy.years}` : '';
   const edge = data.meta?.comparison_labels?.[langInput.value] || (data.lights?.edge ? localizedEdge(data.lights.edge) : '');
-  document.getElementById('meta-line').textContent = [asset, source, bars, years, edge, `core ${meta.core_version || 'unknown'}`, searchNote(meta, langInput.value), langInput.value === 'zh' ? '仅日级代理比较，不是择时认证' : 'Daily proxy only; not timing certification', meta.random_control_unavailable_reason ? 'N/A: ' + (langInput.value === 'zh' ? meta.random_control_unavailable_detail_zh : meta.random_control_unavailable_detail) : ''].filter(Boolean).join(' · ');
+  document.getElementById('meta-line').textContent = meta.descriptive_only
+    ? [`${meta.trade_summary?.n_trades ?? meta.n ?? ''} ${QSXApi.copy(langInput.value).trades}`, `core ${meta.core_version || 'unknown'}`].join(' · ')
+    : [asset, source, bars, years, edge, `core ${meta.core_version || 'unknown'}`, searchNote(meta, langInput.value), QSXApi.copy(langInput.value).proxyNote].filter(Boolean).join(' · ');
 
   const flags = Array.isArray(data.flags) ? data.flags : [];
   document.getElementById('flag-list').innerHTML = flags.map((flag) => {
@@ -904,12 +887,9 @@ function renderSmartCTA(data, lang) {
         <h3>${escapeHtml(cta.title)}</h3>
         <p>${escapeHtml(cta.body)}</p>
         <div class="smart-cta-actions">
-          <a class="smart-cta-primary" href="${escapeHtml(cta.primaryUrl)}" target="_blank" rel="noopener noreferrer">
+          ${cta.primaryUrl ? `<a class="smart-cta-primary" href="${escapeHtml(cta.primaryUrl)}" target="_blank" rel="noopener noreferrer">
             ${escapeHtml(cta.button)}
-          </a>
-          <a class="smart-cta-secondary" href="${escapeHtml(cta.secondaryUrl)}" target="_blank" rel="noopener noreferrer">
-            ${escapeHtml(cta.secondaryLabel)}
-          </a>
+          </a>` : `<p>${escapeHtml(cta.button)}</p>`}
         </div>
       </div>
       <div class="smart-cta-proof">
@@ -932,6 +912,7 @@ function renderDiagnosticDetails(data, lang) {
     data.triage
   );
   const content = hasDiagnosticData ? renderDiagnosticBody(data, copy) : `<p class="detail-muted">${escapeHtml(copy.noDetails)}</p>`;
+  if (data.meta?.descriptive_only) return `<div class="diagnostic-details"><div class="diagnostic-body">${content}</div></div>`;
   return `
     <details class="diagnostic-details">
       <summary>
@@ -950,6 +931,17 @@ function renderDiagnosticBody(data, copy) {
   const mc = diagnostics.monte_carlo;
   const triage = data.triage || {};
   const charts = diagnostics.charts || {};
+
+  if (data.meta?.descriptive_only) {
+    const trade = data.meta.trade_summary || {};
+    const labels = QSXApi.copy(langInput.value);
+    return `<section class="detail-panel"><div class="detail-metric-grid two">
+      ${detailMetric(labels.trades, fmtNum(trade.n_trades, 0))}
+      ${detailMetric(labels.winRate, fmtPct(trade.win_rate == null ? null : trade.win_rate * 100))}
+      ${detailMetric(labels.meanTrade, fmtPct(trade.mean_return == null ? null : trade.mean_return * 100))}
+      ${detailMetric(labels.medianTrade, fmtPct(trade.median_return == null ? null : trade.median_return * 100))}
+      </div>${renderRiskEvidence(diagnostics.risk_tags || [], triage, copy)}</section>`;
+  }
 
   return `
     ${data.scorecard_png_base64 ? `
@@ -1037,8 +1029,8 @@ function renderRiskEvidence(riskTags, triage, copy) {
     </div>
     <div class="detail-metric-grid">
       ${detailMetric(copy.edgePersistence, persistence.label_local || persistence.label || '-')}
-      ${detailMetric(copy.evidence, evidence.level_local || evidence.level || '-', evidence.observations ? `${evidence.observations} observations` : '')}
-      ${detailMetric(copy.dependency, dep.label_local || dep.label || '-', dep.reason || '')}
+      ${detailMetric(copy.evidence, evidence.level_local || evidence.level || '-', evidence.observations ? `${evidence.observations} ${dep.type === 'trade_dependency_scan' ? QSXApi.copy(langInput.value).trades : uiCopy().bars}` : '')}
+      ${detailMetric(dep.type === 'trade_dependency_scan' ? QSXApi.copy(langInput.value).concentration : copy.dependency, dep.label_local || dep.label || '-', dep.reason || '')}
     </div>
   `;
 }
@@ -1153,13 +1145,13 @@ function riskLevel(level, copy) {
 }
 
 function fmtNum(value, digits = 1) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n.toFixed(digits) : '-';
+  const n = value == null ? NaN : Number(value);
+  return Number.isFinite(n) ? n.toFixed(digits) : 'N/A';
 }
 
 function fmtPct(value, digits = 1) {
-  const n = Number(value);
-  return Number.isFinite(n) ? `${n.toFixed(digits)}%` : '-';
+  const n = value == null ? NaN : Number(value);
+  return Number.isFinite(n) ? `${n.toFixed(digits)}%` : 'N/A';
 }
 
 function axisLabel(value, options = {}) {

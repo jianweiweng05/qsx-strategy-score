@@ -1,11 +1,14 @@
 {
   "manifest_version": 3,
   "name": "QSX Strategy Score",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Screen account returns and equity; describe closed trades. Path risk, benchmark evidence, and shareable diagnostics.",
   "permissions": [
     "storage"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "host_permissions": [
     "https://www.quantscopex.com/*",
     "https://www.tradingview.com/*"
@@ -13,7 +16,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.tradingview.com/*"],
-      "js": ["smart-cta.js", "content.js"],
+      "js": ["api-client.js", "smart-cta.js", "content.js"],
       "css": ["styles.css"],
       "run_at": "document_idle"
     }

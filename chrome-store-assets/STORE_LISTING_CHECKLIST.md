@@ -5,7 +5,7 @@
 Upload:
 
 ```text
-/Users/admin/free-score/dist/qsx-strategy-score-chrome-v1.1.0.zip
+dist/qsx-strategy-score-chrome-v1.4.1.zip
 ```
 
 ## Product Details
@@ -19,7 +19,7 @@ QSX Strategy Score
 Summary from package:
 
 ```text
-Score trading strategy exports in 3 seconds. Overfit detection, drawdown risk, and edge vs random timing.
+Screen account returns and equity; describe closed trades. Path risk, benchmark evidence, and shareable diagnostics.
 ```
 
 Description:
@@ -27,10 +27,10 @@ Description:
 ```text
 QSX Strategy Score is a free strategy scorecard for traders and quant researchers.
 
-Upload a CSV, TSV, TXT, or Excel strategy file and get a fast 0-100 score with practical diagnostics:
+Upload a CSV, TSV, TXT, or Excel strategy file and receive the supported historical diagnostics. Account returns and NAV receive a path score. Closed-trade logs show trade statistics and concentration with account metrics marked N/A:
 
-- Return quality, drawdown control, and overfit-risk checks
-- A low-is-safer overfit-risk index shared with the QuantScopeX website
+- Return quality, drawdown control, and supported evidence checks
+- Path risk diagnostics, excluding parameter-search risk, shared with the QuantScopeX website
 - Risk-adjusted return, buy-and-hold, and random-timing evidence when available
 - Buy-and-hold benchmark comparison when an asset or price/K-line file is available
 - Smart next-step routing to add evidence, QSX Overlay Preview, or Pro Strategy Audit
@@ -133,19 +133,19 @@ Leave blank for first submission.
 Single purpose:
 
 ```text
-QSX Strategy Score lets users upload a strategy file they choose and receive an overfit-aware strategy scorecard with risk, benchmark, and random-timing diagnostics.
+QSX Strategy Score lets users upload a strategy file they choose and receive a historical strategy scorecard with risk, benchmark, and random-timing diagnostics.
 ```
 
 Permission justification for `storage`:
 
 ```text
-The extension uses Chrome storage only to remember user preferences such as API URL, selected language, and selected benchmark asset between sessions. It does not store uploaded strategy files after scoring.
+The extension uses Chrome storage only to remember user preferences such as API URL, selected language between sessions. It does not store uploaded strategy files after scoring.
 ```
 
 Host permission justification for `https://www.quantscopex.com/*`:
 
 ```text
-The extension sends user-selected strategy files and optional benchmark files to the QSX Strategy Score endpoint so the server can return the requested scorecard, evidence status, overfit-risk index, and benchmark comparison.
+The extension sends user-selected strategy files and optional benchmark files to the QSX Strategy Score endpoint so the server can return the requested scorecard, evidence status, path-risk diagnostics, and benchmark comparison.
 ```
 
 Host permission justification for `https://www.tradingview.com/*`:
@@ -166,7 +166,7 @@ Data usage / privacy practice answers:
 User-provided content / User generated content: Yes
 Reason: users select and upload strategy files and optional benchmark files for scoring.
 
-Personally identifiable information: No
+Personally identifiable information: Yes for optional email delivery
 Health information: No
 Authentication information: No
 Personal communications: No
@@ -175,15 +175,16 @@ Web history: No
 User activity: No
 Website content: No
 
-Financial and payment information:
-- Prefer "No" if the form has a separate User-provided content category, because the extension does not collect payment cards, bank accounts, or billing data.
-- Use "Yes" only if Chrome's form treats user-uploaded trading/PnL files as financial information and gives no better category.
+Financial and payment information: Yes
+Reason: user-selected strategy and trading files contain financial return or PnL data.
+
+Personally identifiable information: Yes for optional email delivery. The address is sent when the user requests delivery.
 ```
 
 If Chrome asks whether the extension collects or transmits user-provided content, disclose:
 
 ```text
-Yes. The extension transmits user-selected strategy files and optional benchmark files to https://www.quantscopex.com/api/score only after the user explicitly chooses a file and starts scoring. Files are used to generate the scorecard, evidence status, overfit-risk index, and benchmark comparison and are not sold.
+Yes. The extension transmits user-selected strategy files and optional benchmark files to https://www.quantscopex.com/api/score only after the user explicitly chooses a file and starts scoring. Files are used to generate the scorecard, evidence status, path-risk diagnostics, and benchmark comparison and are not sold.
 ```
 
 Data use certification:
@@ -235,8 +236,15 @@ Test account:
 Not required. No login is needed.
 ```
 
-## Version 1.1.0 Update Notes
+## Version 1.4.1 Update Notes
 
-```text
-Version 1.1.0 moves the extension onto the same hosted scoring contract used by the QuantScopeX website. It replaces the legacy API route with the website score endpoint, aligns the displayed overfit-risk scale so lower values indicate lower risk, and adds the TradingView content-script registration required for the in-page score button.
-```
+- TradingView requests use the Manifest V3 background worker and the official QSX API.
+- The extension uses the same file preflight and next-step guidance as the website.
+- It displays explicit return/drawdown comparisons and unavailable timing evidence from the engine.
+- Closed trades show trade count, win rate, mean/median return and concentration, with account score and ratings marked N/A.
+- Strategy and benchmark files support the website's 8 MB limit.
+- Proxy explanations and error messages cover all six supported interface languages.
+
+The selected strategy file is sent to `/api/score/preflight` first. Passing files
+are sent to `/api/score` with any selected benchmark. The existing permissions
+cover storage, the official QSX website and TradingView.

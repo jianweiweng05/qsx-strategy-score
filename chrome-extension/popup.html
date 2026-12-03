@@ -13,13 +13,13 @@
         <p class="eyebrow">QuantScopeX</p>
         <h1>QSX Strategy Score</h1>
       </div>
-      <span id="app-version" class="version">v1.3.2</span>
+      <span id="app-version" class="version"></span>
     </header>
 
     <section id="upload-view" class="view active">
       <label class="field">
         <span data-i18n="apiLabel">API URL</span>
-        <input id="api-base" type="url" value="https://www.quantscopex.com" spellcheck="false">
+        <input id="api-base" type="url" value="https://www.quantscopex.com" spellcheck="false" readonly>
       </label>
 
       <div class="form-row">
@@ -45,7 +45,7 @@
       <label id="drop-zone" class="drop-zone">
         <input id="file-input" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm">
         <span class="drop-title" data-i18n="strategyFileTitle">Choose strategy file</span>
-        <span id="file-name" class="drop-subtitle" data-i18n="strategyFileHint">CSV / TSV / Excel, max 5 MB</span>
+        <span id="file-name" class="drop-subtitle" data-i18n="strategyFileHint">CSV / TSV / Excel, max 8 MB</span>
       </label>
 
       <label id="benchmark-zone" class="drop-zone compact">
@@ -81,15 +81,17 @@
       <div id="pillar-list" class="pillar-list"></div>
       <div id="meta-line" class="meta-line"></div>
       <div id="flag-list" class="flag-list"></div>
+      <div id="detail-root"></div>
+      <div id="smart-cta-root"></div>
       <section class="artifact-panel" aria-labelledby="artifact-title">
         <div>
           <h2 id="artifact-title">Keep and share this result</h2>
-          <p id="artifact-subtitle">Share the scorecard, or keep the three-page free diagnostic.</p>
+          <p id="artifact-subtitle">Share the scorecard, or keep the free diagnostic.</p>
         </div>
         <div class="artifact-actions primary-actions">
           <button id="share-card-btn" class="artifact-primary" type="button">Share scorecard</button>
           <button id="download-card-btn" class="artifact-button" type="button">PNG</button>
-          <button id="download-pdf-btn" class="artifact-button" type="button">3-page PDF</button>
+          <button id="download-pdf-btn" class="artifact-button" type="button">PDF</button>
         </div>
         <div class="artifact-actions social-actions" aria-label="Social sharing">
           <button class="artifact-link" type="button" data-share-platform="x" aria-label="Share on X">X</button>
@@ -106,8 +108,6 @@
         </label>
         <p id="artifact-status" class="artifact-status" role="status" aria-live="polite"></p>
       </section>
-      <div id="detail-root"></div>
-      <div id="smart-cta-root"></div>
       <button id="another-btn" class="secondary-btn" type="button" data-i18n="anotherButton">Analyze another strategy</button>
     </section>
 
@@ -119,6 +119,7 @@
     </section>
   </main>
 
+  <script src="api-client.js"></script>
   <script src="smart-cta.js"></script>
   <script src="popup.js"></script>
 </body>
