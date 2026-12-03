@@ -16,7 +16,7 @@ import pandas as pd
 
 from .i18n import has_message, localize_cap_reason, t, unavailable_reason
 from .metrics import equity_curve
-from .scoring import overfit_risk_score
+from .scoring import comparison_text, overfit_risk_score
 
 DISCLAIMER = (
     "This score measures historical backtest QUALITY, not future performance, "
@@ -189,6 +189,8 @@ def _edge_phrase(report, lang: str = "en") -> str:
             return ("⚠ 'beats hold + random' — but the equity is implausibly clean, "
                     "so that 'edge' is the red flag, not proof")
         return "⚠ edge is unreliable until the backtest is verified"
+    if report.lights.get("hold"):
+        return comparison_text(report.lights, lang)
     txt = t(f"edge.{e}", lang) if lang != "en" else _EDGE_TEXT.get(e, "")
     rp = report.meta.get("random_p")
     if e in ("beat", "random_fail") and rp is not None:
@@ -214,6 +216,9 @@ def _png_edge_summary(report, lang: str = "en") -> tuple[str, str, str]:
             "pt-BR": "Verifique primeiro a integridade do backtest.",
         }.get(lang, "Verify backtest integrity before trusting the edge.")
         return _png_label("skill_luck", lang), text, _CARD_RED
+    if report.lights.get("hold"):
+        color = _CARD_GREEN if e == "beat" else _CARD_RED if e in {"lost", "random_fail"} else _CARD_AMBER
+        return _png_label("skill_luck", lang), t("hold." + report.lights["hold"], lang), color
     labels = {
         "beat": {
             "en": "Passed hold and random-timing checks.",
@@ -337,6 +342,8 @@ def _png_card_headline(report, lang: str = "en") -> str:
         return "Not profitable over the full sample."
     if not report.meta.get("sample_ok", True):
         return "Sample is thin. Treat this score as provisional."
+    if report.lights.get("hold"):
+        return report.headline
     if edge == "beat":
         return "Passed daily proxy comparisons; timing is not certified."
     if edge == "hold_only":
@@ -638,6 +645,8 @@ def _localized_headline(report, lang: str) -> str:
         return report.meta.get("headline_zh") or report.headline
     if lang == "en":
         return report.headline
+    if report.lights.get("hold") and report.headline == comparison_text(report.lights, "en"):
+        return comparison_text(report.lights, lang)
     if report.judgement == "FLAGGED":
         return t("headline.flagged", lang)
     if report.meta.get("cagr", 0.0) <= 0:
@@ -665,19 +674,23 @@ def method_note(report, lang="en") -> str:
              dsr=f"{dsr:.1%}" if dsr is not None else "N/A")
 
 
-def descriptive_lines(report, lang="en") -> list:
+def descriptive_lines(report, lang="en", triage=None) -> list:
     x = report.meta["trade_summary"]
-    return [t("trade_only_title", lang), t("account_path_required", lang),
+    lines = [t("trade_only_title", lang), t("account_path_required", lang),
             t("trade_count_win", lang, n=x["n_trades"], win=x["win_rate"]),
             t("trade_return_stats", lang, mean=x["mean_return"], median=x["median_return"],
               best=x["best_return"], worst=x["worst_return"])]
+    dependency = (triage or {}).get("dependency_lite", {})
+    if dependency.get("type") == "trade_dependency_scan":
+        lines.append(f"{dependency['reason']} ({dependency['label_local']})")
+    return lines
 
 
-def _render_descriptive_artifact(report, out_path, lang):
+def _render_descriptive_artifact(report, out_path, lang, triage):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    lines = descriptive_lines(report, lang)
+    lines = descriptive_lines(report, lang, triage)
     _maybe_cjk_font(plt, *lines, pdf=str(out_path).lower().endswith(".pdf"))
     fig = plt.figure(figsize=(16, 9), facecolor="#101c24")
     y = 0.84
@@ -693,7 +706,7 @@ def _render_descriptive_artifact(report, out_path, lang):
 
 def render_unified_text(report, *, lang: str = "en", triage: Optional[dict] = None) -> str:
     if report.meta.get("descriptive_only"):
-        return "QSX Strategy Score · N/A\n" + "\n".join(descriptive_lines(report, lang))
+        return "QSX Strategy Score · N/A\n" + "\n".join(descriptive_lines(report, lang, triage))
     from .coaching import coaching as _coaching
     co = _coaching(report)
     emoji, _c, _w = _unified_status(report)
@@ -717,6 +730,10 @@ def render_unified_text(report, *, lang: str = "en", triage: Optional[dict] = No
     _pillar(t("credibility", lang), cr, t("overfit_hint", lang))
     _pillar(t("drawdown_control", lang), rk, f"MaxDD {rk.raw.get('mdd', 0) * 100:.0f}%")
     L.append(f"  {t('edge_label', lang):<19} {_edge_phrase(report, lang=lang)}")
+    if report.edge is not None and report.lights.get("hold"):
+        raw = report.edge.raw
+        L.append(f"    CAGR {raw['strat_cagr']:.2%} / {raw['bnh_cagr']:.2%}   "
+                 f"MaxDD {raw['strat_mdd']:.2%} / {raw['bnh_mdd']:.2%}  ({t('comparison.order', lang)})")
     L.append(f"  {t('sample', lang):<19} {_sample_phrase(report, lang=lang)}")
     if triage:
         ep = triage.get("edge_persistence") or {}
@@ -772,7 +789,7 @@ def render_unified_png(report, returns: pd.Series, out_path: str, *,
                        bench: Optional[dict] = None, lang: str = "en",
                        triage: Optional[dict] = None) -> str:
     if report.meta.get("descriptive_only"):
-        return _render_descriptive_artifact(report, out_path, lang)
+        return _render_descriptive_artifact(report, out_path, lang, triage)
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -1135,7 +1152,7 @@ def render_free_pdf(report, returns: pd.Series, out_path: str, *,
                     triage: Optional[dict] = None) -> str:
     """Render a free diagnostic; trade logs receive one descriptive page."""
     if report.meta.get("descriptive_only"):
-        return _render_descriptive_artifact(report, out_path, lang)
+        return _render_descriptive_artifact(report, out_path, lang, triage)
     try:
         import matplotlib
         matplotlib.use("Agg")

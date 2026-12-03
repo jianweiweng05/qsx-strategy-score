@@ -25,7 +25,7 @@ from qsx_strategy_score.i18n import unavailable_reason, SUPPORTED_LANGS, t
 from qsx_strategy_score.io import load_prices
 from qsx_strategy_score.metrics import benchmark_compare, calmar, cagr, equity_curve, max_drawdown, monte_carlo, sharpe, sortino
 from qsx_strategy_score.overlay_client import OverlayPreviewError, run_overlay_preview
-from qsx_strategy_score.report import render_free_pdf, render_unified_png, descriptive_lines, method_note
+from qsx_strategy_score.report import _localized_headline, render_free_pdf, render_unified_png, descriptive_lines, method_note
 
 
 AUTO_ASSET = "__auto__"
@@ -790,6 +790,8 @@ def local_grade(grade: str, lang: str) -> str:
 
 
 def local_headline(report, lang: str) -> str:
+    if report.lights.get("hold"):
+        return _localized_headline(report, lang)
     if lang == "zh" and report.meta.get("headline_zh"):
         return str(report.meta["headline_zh"])
     if report.judgement == "FLAGGED":
@@ -1659,7 +1661,7 @@ def main() -> None:
     if meta.get("caliber") == "closed_trade":
         report = score_unified(r, meta=meta, n_trials=trial_count or None)
         triage = build_triage_diagnostics(r, report, meta=meta, lang=lang).to_dict()
-        lines = descriptive_lines(report, lang)
+        lines = descriptive_lines(report, lang, triage)
         st.subheader(lines[0] + " · N/A")
         st.info(lines[1])
         for line in lines[2:]:
@@ -1880,7 +1882,7 @@ def main() -> None:
         f"""
         <div class="qsx-card-tight" style="margin-top:16px;">
           <div class="qsx-section-title">{ft("verdict", lang)}</div>
-          <div class="qsx-light"><span class="qsx-dot {edge_tone(edge)}"></span>{tr(f"edge.{edge}", lang)}{edge_suffix}</div>
+          <div class="qsx-light"><span class="qsx-dot {edge_tone(edge)}"></span>{report.meta.get("comparison_labels", {}).get(lang) or tr(f"edge.{edge}", lang)}{edge_suffix}</div>
           <div class="qsx-light"><span class="qsx-dot {'green' if report.meta.get('sample_ok', True) else 'amber'}"></span>{tr("sample", lang)}: {sample_text(report, lang)}</div>
           <div class="qsx-light"><span class="qsx-dot {'green' if track_years >= 2 else 'amber'}"></span>{tr("track_record", lang)}: {track_years:.1f} {tr("years", lang)}</div>
           {cap}

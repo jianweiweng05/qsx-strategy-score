@@ -857,7 +857,7 @@ function renderResult(data) {
   const source = meta.benchmark_source === 'custom_file' ? copy.customBenchmark : meta.benchmark_source === 'bundled_asset' ? copy.bundledBenchmark : '';
   const bars = meta.n ? `${meta.n} ${copy.bars}` : '';
   const years = meta.span_years ? `${Number(meta.span_years).toFixed(2)} ${copy.years}` : '';
-  const edge = data.lights?.edge ? localizedEdge(data.lights.edge) : '';
+  const edge = data.meta?.comparison_labels?.[langInput.value] || (data.lights?.edge ? localizedEdge(data.lights.edge) : '');
   document.getElementById('meta-line').textContent = [asset, source, bars, years, edge, `core ${meta.core_version || 'unknown'}`, searchNote(meta, langInput.value), langInput.value === 'zh' ? '仅日级代理比较，不是择时认证' : 'Daily proxy only; not timing certification', meta.random_control_unavailable_reason ? 'N/A: ' + (langInput.value === 'zh' ? meta.random_control_unavailable_detail_zh : meta.random_control_unavailable_detail) : ''].filter(Boolean).join(' · ');
 
   const flags = Array.isArray(data.flags) ? data.flags : [];

@@ -629,7 +629,8 @@ def test_unified_score_handles_marginal_edge_without_random_p():
     report = score_unified(r, "other", benchmark=bench)
 
     assert report.meta["random_p"] is None
-    assert report.lights["edge"] in {"hold_only", "lost"}
+    assert report.lights["edge"] == "hold_comparison"
+    assert report.lights["hold"] == "behind"
     assert report.display >= 0
 
 

@@ -234,7 +234,7 @@ def test_g_search_unknown_and_path_risk_have_separate_contracts():
     assert single.meta["dsr"] > searched.meta["dsr"]
     assert single.to_dict()["path_risk"] == searched.to_dict()["path_risk"]
     assert "excluding_search" in searched.meta["path_risk_scope"]
-    assert unknown.meta["core_version"] == __version__ == "0.4.0"
+    assert unknown.meta["core_version"] == __version__
     assert len(unknown.meta["input_hash"]) == len(unknown.meta["benchmark_hash"]) == 64
     for lang in SUPPORTED_LANGS:
         assert t("search_unknown", lang) in render_unified_text(unknown, lang=lang)

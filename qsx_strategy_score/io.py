@@ -354,17 +354,27 @@ def _coerce_numeric(s: pd.Series):
     if pd.api.types.is_numeric_dtype(s):
         num = pd.to_numeric(s, errors="coerce")
         return (num / 100.0, True) if name_is_pct else (num, False)
-    t = s.astype(str).str.strip()
-    pct = bool((t.str.endswith("%")).mean() > 0.5)
-    t = t.str.replace("%", "", regex=False).str.replace(" ", "", regex=False)
-    if bool((t.str.match(r"^-?\d+,\d+$")).mean() > 0.5):
+    t = s.astype(str).str.strip().str.replace("％", "%", regex=False)
+    marked = t.str.endswith("%")
+    t = t.str.removesuffix("%").str.replace(" ", "", regex=False)
+    comma_values = t[t.str.contains(",", regex=False)]
+    decimal_comma = t.str.fullmatch(r"[+-]?\d+,\d+")
+    if decimal_comma.mean() > 0.5 or (
+        (marked.any() or name_is_pct) and len(comma_values) and decimal_comma.loc[comma_values.index].all()
+    ):
         t = t.str.replace(",", ".", regex=False)           # decimal comma
     else:
         t = t.str.replace(",", "", regex=False)            # thousands separator
     num = pd.to_numeric(t, errors="coerce")
-    if pct or name_is_pct:
-        num = num / 100.0
-    return num, bool(pct or name_is_pct)
+    if name_is_pct:
+        return num / 100.0, True
+    nonzero = num.notna() & num.ne(0)
+    if (marked & nonzero).any():
+        if (~marked & nonzero).any():
+            raise InputError("MIXED_RETURN_UNITS: mark every nonzero percentage with %, "
+                             "use a _pct column for percentage points, or convert all values to decimals.")
+        return num.where(~marked, num / 100.0), True
+    return num, False
 
 
 def coerce_numeric_series(s: pd.Series):
@@ -383,6 +393,15 @@ def _parse_dates(s: pd.Series) -> pd.Series:
     convert with the right unit.
     """
     num = pd.to_numeric(s, errors="coerce")
+    # Compact calendar dates exported as integers must be parsed before epoch
+    # inference. Also handle a column containing both compact and ISO dates.
+    compact_text = s.astype(str).str.strip().str.replace(r"\.0+$", "", regex=True)
+    compact = compact_text.str.fullmatch(r"\d{8}").fillna(False)
+    if compact.any():
+        calendar = pd.to_datetime(compact_text[compact], format="%Y%m%d", errors="coerce", utc=True).dt.tz_localize(None)
+        if compact.all():
+            return calendar
+        return pd.concat([calendar, _parse_dates(s[~compact])]).reindex(s.index)
     if num.notna().mean() > 0.8 and num.notna().any():     # looks numeric -> likely epoch
         med = float(num.dropna().abs().median())
         if 20_000 <= med < 80_000:

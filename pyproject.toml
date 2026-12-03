@@ -27,13 +27,16 @@ Issues = "https://github.com/jianweiweng05/qsx-strategy-score/issues"
 card = ["matplotlib>=3.5"]
 app = ["streamlit>=1.20", "matplotlib>=3.5"]
 excel = ["openpyxl>=3.1", "xlrd>=2.0"]
-dev = ["pytest>=7.0", "matplotlib>=3.5", "openpyxl>=3.1", "xlrd>=2.0"]
+dev = ["pytest>=7.0", "pymupdf>=1.23", "matplotlib>=3.5", "openpyxl>=3.1", "xlrd>=2.0"]
 
 [project.scripts]
 qsx-score = "qsx_strategy_score.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["qsx_strategy_score*"]
+
+[tool.setuptools.package-data]
+qsx_strategy_score = ["data/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

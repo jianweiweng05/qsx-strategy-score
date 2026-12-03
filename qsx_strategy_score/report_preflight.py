@@ -13,7 +13,7 @@ from typing import Any, Optional
 import numpy as np
 import pandas as pd
 
-from .io import InputError, normalize_columns, read_user_table
+from .io import InputError, _parse_dates, coerce_numeric_series, normalize_columns, read_user_table
 
 
 DATE_CANDIDATES = (
@@ -56,23 +56,6 @@ def _first(cols: set[str], candidates: tuple[str, ...]) -> Optional[str]:
         if name in cols:
             return name
     return None
-
-
-def _numeric_series(values: pd.Series) -> pd.Series:
-    if pd.api.types.is_numeric_dtype(values):
-        return pd.to_numeric(values, errors="coerce")
-    text = values.astype(str).str.strip()
-    has_pct = text.str.endswith("%")
-    text = text.str.replace("%", "", regex=False).str.replace(" ", "", regex=False)
-    decimal_comma = text.str.match(r"^-?\d+,\d+$")
-    if bool(decimal_comma.mean() > 0.5):
-        text = text.str.replace(",", ".", regex=False)
-    else:
-        text = text.str.replace(",", "", regex=False)
-    numeric = pd.to_numeric(text, errors="coerce")
-    if bool(has_pct.mean() > 0.5):
-        numeric = numeric / 100.0
-    return numeric
 
 
 def _detect_pii(df: pd.DataFrame) -> list[dict[str, str]]:
@@ -120,7 +103,7 @@ def _timezone_note(raw_dates: pd.Series, parsed: pd.Series) -> tuple[str, Option
 
 
 def _return_unit_hint(values: pd.Series) -> Optional[str]:
-    numeric = _numeric_series(values).replace([np.inf, -np.inf], np.nan).dropna().astype(float)
+    numeric = values.replace([np.inf, -np.inf], np.nan).dropna().astype(float)
     if numeric.empty:
         return None
     q95 = float(numeric.abs().quantile(0.95))
@@ -226,7 +209,7 @@ def preflight_report_upload(raw: bytes, filename: Optional[str] = None,
             "No usable time/date column was detected. Include a column such as date, timestamp, exit_time, or exit_date.",
         ))
     else:
-        parsed_dates = pd.to_datetime(df[date_col], errors="coerce", utc=False)
+        parsed_dates = _parse_dates(df[date_col])
         valid_dates = int(parsed_dates.notna().sum())
         duplicate_dates = int(parsed_dates.dropna().duplicated().sum())
         tz_status, tz_issue = _timezone_note(df[date_col], parsed_dates)
@@ -261,9 +244,13 @@ def preflight_report_upload(raw: bytes, filename: Optional[str] = None,
         ))
 
     if return_col is not None:
-        unit = _return_unit_hint(df[return_col])
+        try:
+            numeric, explicit_percent = coerce_numeric_series(df[return_col])
+        except InputError as exc:
+            issues.append(_issue("ambiguous_return_units", "blocker", str(exc), return_col))
+            return {"status": "blocked", "ready": False, "issues": issues, "fixes": fixes, "details": details}
+        unit = "percent" if explicit_percent else _return_unit_hint(numeric)
         details["recognized"]["return_unit"] = unit
-        numeric = _numeric_series(df[return_col])
         if numeric.notna().sum() < max(2, int(len(df) * 0.6)):
             issues.append(_issue("bad_returns", "blocker", f"Column `{return_col}` is not mostly numeric.", return_col))
         if unit == "percent":
@@ -304,7 +291,8 @@ def preflight_score_upload(raw: bytes, filename: Optional[str] = None,
         return {
             "status": "blocked",
             "ready": False,
-            "issues": [_issue("engine_reject", "blocker", str(e))],
+            "issues": [_issue("ambiguous_return_units" if str(e).startswith("MIXED_RETURN_UNITS:")
+                              else "engine_reject", "blocker", str(e))],
             "fixes": base.get("fixes", []),
             "details": base.get("details", {}),
         }
@@ -331,7 +319,7 @@ def preflight_score_upload(raw: bytes, filename: Optional[str] = None,
         "invalid": int(meta.get("n_dropped") or 0),
         "duplicates": int(base.get("details", {}).get("time", {}).get("duplicates") or 0),
         "timezone": base.get("details", {}).get("time", {}).get("timezone"),
-        "start": meta.get("start"),
+        "start": str(meta["initial_time"]) if meta.get("initial_time") is not None else meta.get("start"),
         "end": meta.get("end"),
     }
     if meta.get("n_ignored_event_rows"):

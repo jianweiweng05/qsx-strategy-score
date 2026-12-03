@@ -1,6 +1,6 @@
 # QSX Strategy Score
 
-This repository contains extension **1.4.0** (`manifest.json`). It displays results from the hosted API, whose response identifies the scoring core separately (current released core: **v0.4.0**). Extension and core version numbers are independent. The store listing may publish a different extension version; the 2026-10-06 submission receipt recorded 1.4.0 pending review and 1.3.2 public, not today's store status.
+This repository contains extension **1.4.0** (`manifest.json`). It displays results from the hosted API, whose response identifies the scoring core separately (current released core: **v0.4.1**). Extension and core version numbers are independent. The store listing may publish a different extension version; the 2026-10-06 submission receipt recorded 1.4.0 pending review and 1.3.2 public, not today's store status.
 
 Account returns and NAV receive supported historical screening checks. Accepted closed-trade logs show descriptive statistics only: account score/risk/ratings and Overlay are N/A. Results and artifacts support `en`, `zh`, `ja`, `ko`, `es`, and `pt-BR`; account diagnostic PDFs have three pages and descriptive trade PDFs have one.
 

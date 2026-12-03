@@ -10,6 +10,7 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
 from typing import Optional
 
 from . import __version__, build_triage_diagnostics, load_returns, score_unified
@@ -48,7 +49,8 @@ def main(argv: Optional[list] = None) -> int:
     )
     p.add_argument("csv", nargs="?", default=None,
                    help="CSV with a date column + a returns/equity column (or a trade log)")
-    p.add_argument("--profile", default="other", choices=PROFILE_NAMES,
+    p.add_argument("--demo", action="store_true", help="run the bundled BTC MA200 example and benchmark offline")
+    p.add_argument("--profile", default=None, choices=PROFILE_NAMES,
                    help="asset-class calibration profile (default: other)")
     p.add_argument("--input-type", default="auto", choices=["auto", "returns", "equity", "trade_log"],
                    dest="input_type", help="override returns/equity auto-detection")
@@ -78,6 +80,17 @@ def main(argv: Optional[list] = None) -> int:
     if a.n_trials is not None and a.n_trials < 1:
         p.error("--n-trials must be a positive integer; omit it when unknown")
     lang = normalize_lang(a.lang)
+    if a.demo:
+        if (a.csv or a.benchmark or a.asset or a.profile or a.n_trials is not None or
+                a.column or a.date_column or a.benchmark_column or a.input_type != "auto" or
+                a.list_assets or a.no_auto_asset):
+            p.error("--demo uses its own returns, BTC benchmark and profile; pass only language or output options")
+        data_dir = Path(__file__).with_name("data")
+        a.csv = str(data_dir / "btc-ma200-returns.csv")
+        a.benchmark = str(data_dir / "btc-close.csv")
+        a.profile = "crypto"
+        print("QSX · BTC MA200 · 2017-08-17 – 2026-06-26")
+    a.profile = a.profile or "other"
 
     if a.list_assets:
         avail = set(asset_lib.available_keys())
@@ -91,7 +104,7 @@ def main(argv: Optional[list] = None) -> int:
         return 0
 
     if not a.csv:
-        print("error: a strategy CSV is required (or use --list-assets).", file=sys.stderr)
+        print("error: supply a strategy CSV, or try the offline example with qsx-score --demo", file=sys.stderr)
         return 2
 
     try:
@@ -175,27 +188,31 @@ def main(argv: Optional[list] = None) -> int:
         label = "提示" if lang == "zh" else "note"
         print(f"  {label}: {_localized_warning(w, lang)}", file=sys.stderr)
 
+    export_failed = False
     if a.out:
         try:
             render_unified_png(
                 report, r, a.out, bench=bench_cmp, lang=lang, triage=triage)
             print(f"\n{'已生成评分卡' if lang == 'zh' else 'wrote report card'} -> {a.out}")
         except Exception as e:  # noqa: BLE001
-            print(f"warning: PNG not written: {e}", file=sys.stderr)
+            print(f"error: PNG not written: {e}", file=sys.stderr)
+            export_failed = True
     if a.pdf:
         try:
             render_free_pdf(report, r, a.pdf, bench=bench_cmp, lang=lang, triage=triage)
             print(f"{'已生成免费诊断 PDF' if lang == 'zh' else 'wrote free diagnostic PDF'} -> {a.pdf}")
         except Exception as e:  # noqa: BLE001
-            print(f"warning: PDF not written: {e}", file=sys.stderr)
+            print(f"error: PDF not written: {e}", file=sys.stderr)
+            export_failed = True
     if a.json:
-        with open(a.json, "w") as f:
-            out = report.to_dict()
-            out["triage"] = triage
-            out["lang"] = lang
-            json.dump(out, f, indent=2, default=str, ensure_ascii=False)
-        print(f"{'已生成报告 JSON' if lang == 'zh' else 'wrote report json'} -> {a.json}")
-    return 0
+        out = dict(report.to_dict(), triage=triage, lang=lang)
+        try:
+            Path(a.json).write_text(json.dumps(out, indent=2, default=str, ensure_ascii=False), encoding="utf-8")
+            print(f"{'已生成报告 JSON' if lang == 'zh' else 'wrote report json'} -> {a.json}")
+        except OSError as e:
+            print(f"error: JSON not written: {e}", file=sys.stderr)
+            export_failed = True
+    return int(export_failed)
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ import pandas as pd
 from . import metrics
 from ._version import __version__, SCORING_VERSION, RANDOM_SEED, RANDOM_SIMS
 from .io import SECONDS_PER_YEAR
-from .i18n import localize_cap_reason, unavailable_reason
+from .i18n import SUPPORTED_LANGS, localize_cap_reason, t, unavailable_reason
 from .profiles import get_profile, ANCHORS_SOURCE, VALIDATED
 
 T_SPLIT_MIN = 150  # min observations before a train/holdout split is trustworthy
@@ -246,6 +246,29 @@ def _risk(r: pd.Series, ppy: float, A: dict) -> SubScore:
                  + 0.3 * sat(rec, A["rec50"])
                  + 0.2 * (1.0 - sat(abs(cv), A["cvar50"])))
     return SubScore(v, dict(mdd=mdd, recovery=rec, cvar5=cv, total_return=total), [])
+
+
+def _hold_outcome(cmp: dict) -> str:
+    """Compare like-for-like annual return and signed drawdown on the overlap."""
+    returns = cmp["strat"]["cagr"] - cmp["bnh"]["cagr"]
+    drawdown = cmp["strat"]["mdd"] - cmp["bnh"]["mdd"]
+    # Identical price and return CSVs can differ by floating-point roundoff.
+    if abs(returns) < 1e-9:
+        returns = 0.0
+    if abs(drawdown) < 1e-9:
+        drawdown = 0.0
+    if returns == drawdown == 0:
+        return "matched"
+    if returns >= 0 and drawdown >= 0:
+        return "ahead"
+    if returns <= 0 and drawdown <= 0:
+        return "behind"
+    return "lower_return_smaller_drawdown" if returns < 0 else "higher_return_deeper_drawdown"
+
+
+def comparison_text(lights: dict, lang: str) -> str:
+    gap = "" if lang in {"zh", "ja"} else " "
+    return gap.join((t("hold." + lights["hold"], lang), t("timing." + lights["timing"], lang)))
 
 
 def _benchmark(cmp: dict) -> SubScore:
@@ -677,6 +700,10 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
     rc_available = bool(rc.get("available"))
     cal_alpha = float(edge_sub.raw.get("cal_alpha", 0.0)) if edge_sub is not None else None
     rand_p = float(rc["random_p_value"]) if rc_available else None
+    hold = _hold_outcome(benchmark) if edge_sub is not None else None
+    timing = "unavailable"
+    if rand_p is not None:
+        timing = "failed" if rand_p > EDGE_RANDOM_HARD_P else "weak" if rand_p > EDGE_RANDOM_SOFT_P else "passed"
 
     # edge light
     if edge_sub is None:                                  # no asset -> free luck signal only
@@ -689,15 +716,17 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
         bench_v = edge_sub.value                          # 50 == matched hold (risk-adjusted)
         if bench_v < EDGE_BENCH_LOST:
             edge_light = "lost"
-        elif rand_p is not None and rand_p > EDGE_RANDOM_HARD_P:
+        elif timing == "failed":
             edge_light = "random_fail"
+        elif hold in {"matched", "behind"} or (hold != "ahead" and not rc_available):
+            edge_light = "hold_comparison"
         elif not rc_available:
             edge_light = "hold_only"
         elif bench_v < EDGE_BENCH_MATCH or (rand_p is not None and rand_p > EDGE_RANDOM_SOFT_P):
             edge_light = "marginal"
         else:
             edge_light = "beat"
-    lights = dict(sample=("thin" if sample_hard else "ok"), edge=edge_light)
+    lights = dict(sample=("thin" if sample_hard else "ok"), edge=edge_light, hold=hold, timing=timing)
 
     # --- the pillar-weighted base score (this is exactly what the 3 bars average to) ---
     uncapped = round(min(max(overall, 0.0), 99.0), 1)
@@ -758,17 +787,17 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
     if edge_light == "lost":
         hard.append("did not beat buy & hold")
         _append_flag(flags, "UNDERPERFORMS_HOLD_RISKADJ", severity="warn")
-    elif edge_light == "random_fail":
+    if timing == "failed":
         hard.append("did not beat random timing")
         _append_flag(flags, "RANDOM_CONTROL_NOT_BEATEN", severity="warn",
                      random_p_value=round(rand_p, 4))
-    elif edge_light == "marginal":
+    elif timing == "weak":
         soft.append("only a marginal edge over random")
         extra = {}
         if rand_p is not None:
             extra["random_p_value"] = round(rand_p, 4)
         _append_flag(flags, "RANDOM_CONTROL_WEAK_EDGE", severity="warn", **extra)
-    elif edge_light == "hold_only":
+    elif edge_sub is not None and not rc_available:
         _append_flag(flags, "RANDOM_CONTROL_UNAVAILABLE",
                      msg="Random timing proxy unavailable: " + str(rc.get("reason_code")),
                      severity="info")
@@ -858,7 +887,7 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
         evidence_reason_codes.append("SHORT_TRACK_RECORD")
     if eff_n is not None and eff_n < EXPERIENCE_MIN_EFF_N:
         evidence_reason_codes.append("LOW_EFFECTIVE_SAMPLE")
-    if edge_light in {"marginal", "luck_unclear", "not_evaluated", "hold_only"}:
+    if edge_light in {"marginal", "luck_unclear", "not_evaluated", "hold_only", "hold_comparison"}:
         evidence_reason_codes.append("EDGE_NOT_ESTABLISHED")
 
     metal_tier_eligible = bool(
@@ -899,15 +928,8 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
     elif cagr_full <= 0:
         headline = "Not net profitable over the sample."
         headline_zh = "整个样本上没赚钱。"
-    elif edge_light == "lost":
-        rcap = edge_sub.raw.get("ret_capture")
-        cap = f" (captured {rcap:.1f}x of holding)" if (rcap == rcap and rcap is not None) else ""
-        cap_zh = f"（只抓到持有的 {rcap:.1f} 倍）" if (rcap == rcap and rcap is not None) else ""
-        headline = f"Did NOT beat buy & hold{cap} — most of the return is just owning the asset."
-        headline_zh = f"没跑赢买入持有{cap_zh}。大部分收益只是持有这个资产本身。"
-    elif edge_light == "random_fail":
-        headline = f"Indistinguishable from random timing (p={rand_p:.2f}) — no proven timing edge."
-        headline_zh = f"和随机择时无法区分（p={rand_p:.2f}），尚未证明有择时优势。"
+    elif edge_light in {"lost", "random_fail"}:
+        headline, headline_zh = (comparison_text(lights, lang) for lang in ("en", "zh"))
     elif dsr is not None and n_trials > 1 and dsr < 0.50:
         headline = f"Approximate DSR is {dsr:.0%} after {n_trials} reported search trials; independent evidence is needed."
         headline_zh = f"按自报的 {n_trials} 次搜索估计，近似 DSR 为 {dsr:.0%}；仍需独立证据。"
@@ -929,12 +951,8 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
         else:
             headline = "Beat buy & hold on this risk-adjusted comparison; independent validation is still needed."
             headline_zh = "在本次风险调整比较中跑赢持有；仍需独立验证。"
-    elif edge_light == "hold_only":
-        headline = "Beat buy & hold, but random-timing evidence is not available."
-        headline_zh = "跑赢买入持有，但随机择时证据不可用。"
-    elif edge_light == "marginal":
-        headline = "Barely beat holding / random timing — a weak, not-clearly-skill edge."
-        headline_zh = "仅勉强跑赢买入持有和随机择时，优势很弱，尚不能证明是策略能力。"
+    elif hold is not None:
+        headline, headline_zh = (comparison_text(lights, lang) for lang in ("en", "zh"))
     elif edge_light == "luck_unclear":
         if psr == psr and psr is not None:
             headline = f"Hard to tell from luck (PSR {psr:.2f}) — add the asset's K-line to test vs buy & hold."
@@ -952,6 +970,7 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
         profile=profile_name, scoring_version=SCORING_VERSION, quality_weights=dict(W),
         n_trials=n_trials, anchors_source=ANCHORS_SOURCE, validated=VALIDATED,
         edge_light=edge_light, sample_ok=(not sample_hard),
+        comparison_labels={lang: comparison_text(lights, lang) for lang in SUPPORTED_LANGS} if hold else {},
         low_frequency=bool(is_low_frequency),
         sample_unit=("trades" if meta.get("caliber") == "closed_trade" else "bars"),
         effective_n=(round(float(eff_n), 1) if eff_n is not None else None),

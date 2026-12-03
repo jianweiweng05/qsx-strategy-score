@@ -2,6 +2,14 @@
 
 All notable user-visible changes are recorded here. Before `v1.0`, scoring-policy changes may alter the displayed grade for the same input.
 
+## v0.4.1 — 2026-12-03
+
+- Parse explicit percent returns on each row. Bare zero and zero percent are equivalent. Mixed unmarked nonzero values need an explicit unit. Calendar dates in YYYYMMDD format are validated before Unix timestamp inference.
+- Report annual return and drawdown against buy and hold independently of the random-timing test. Identical and dominated paths no longer say they beat holding. JSON adds `lights.hold`, `lights.timing`, translated comparison labels and the combined status `hold_comparison`.
+- Trade dependency now increases with the share of the three largest winners. Shares are null when the log has no winners. These are shares of positive per-trade percentage returns.
+- Install the public wheel and run `qsx-score --demo` offline with the same BTC returns and benchmark used in the web example. Failed requested exports return a nonzero exit status.
+- Re-evaluate affected inputs with rule `daily_proxy_v4_1_2026-12-03`. The underlying score weights and calibration status are unchanged.
+
 ## v0.4.0 — Account-path boundaries and matched daily comparisons
 
 ### Changed

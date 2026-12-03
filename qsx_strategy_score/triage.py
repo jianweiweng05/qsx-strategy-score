@@ -155,28 +155,32 @@ def trade_dependency_scan(returns: pd.Series, meta: Optional[dict] = None, *,
         }
     pos = r[r > 0].sort_values(ascending=False)
     total_pos = float(pos.sum()) if len(pos) else 0.0
-    top1 = float(pos.iloc[:1].sum() / total_pos) if total_pos > 0 else 0.0
-    top3 = float(pos.iloc[:3].sum() / total_pos) if total_pos > 0 else 0.0
-    top5 = float(pos.iloc[:5].sum() / total_pos) if total_pos > 0 else 0.0
+    def positive_share(k: int) -> Optional[float]:
+        return float(pos.iloc[:k].sum() / total_pos) if total_pos > 0 else None
+
+    top3 = positive_share(3)
     gross_gain = float(r[r > 0].sum())
     gross_loss = float(abs(r[r < 0].sum()))
     profit_factor = gross_gain / gross_loss if gross_loss > 0 else float("inf")
-    label = "high" if top3 < 0.45 else "medium" if top3 < 0.70 else "low"
+    label = "unavailable"
+    if top3 is not None:
+        label = "high" if top3 >= 0.70 else "medium" if top3 >= 0.45 else "low"
     return {
-        "available": True,
+        "available": top3 is not None,
         "type": "trade_dependency_scan",
         "label": label,
         "label_local": t(label, lang),
         "n_trades": int(len(r)),
         "win_rate": round(float((r > 0).mean()), 4) if len(r) else None,
         "profit_factor": round(float(profit_factor), 3) if np.isfinite(profit_factor) else None,
-        "top1_positive_pnl_share": round(top1, 4),
-        "top3_positive_pnl_share": round(top3, 4),
-        "top5_positive_pnl_share": round(top5, 4),
+        "top1_positive_pnl_share": positive_share(1),
+        "top3_positive_pnl_share": top3,
+        "top5_positive_pnl_share": positive_share(5),
         "descriptive_only": True,
         "share_basis": "sum of positive trade percentage returns, not account PnL",
         "reason": (
-            f"Top 3 winning trades contribute {top3 * 100:.1f}% of the sum of positive trade returns; this is not account PnL."
+            t("concentration.none", lang) if top3 is None
+            else t("concentration.share", lang, share=f"{top3:.1%}")
         ),
     }
 
@@ -184,7 +188,7 @@ def trade_dependency_scan(returns: pd.Series, meta: Optional[dict] = None, *,
 def dependency_lite(returns: pd.Series, meta: Optional[dict] = None,
                     benchmark: Optional[dict] = None, *, lang: str = "en") -> dict:
     trade_scan = trade_dependency_scan(returns, meta, lang=lang)
-    if trade_scan.get("available"):
+    if trade_scan["type"] == "trade_dependency_scan":
         return trade_scan
     if benchmark is None or benchmark.get("strat") is None or benchmark.get("bnh") is None:
         return {

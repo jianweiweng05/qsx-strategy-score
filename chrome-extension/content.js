@@ -590,7 +590,7 @@ function normalizeScorePayload(payload, lang) {
             <span>${escapeHtml(c.edge)}</span>
             <span class="qsx-light-${escapeHtml(data.lights?.edge || '')}">
               ${edgeIcons[data.lights?.edge] || ''}
-              ${escapeHtml(localizedEdge(data.lights?.edge, lang))}
+              ${escapeHtml(data.meta?.comparison_labels?.[lang] || localizedEdge(data.lights?.edge, lang))}
             </span>
           </div>
         </div>

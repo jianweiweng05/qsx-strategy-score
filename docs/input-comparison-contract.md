@@ -30,3 +30,9 @@ Sample insufficiency and missing random-control evidence withhold the metal tier
 Reports include `core_version`, `scoring_version`, profile, trial-count status, RNG defaults, normalized `input_hash`, and `benchmark_hash` for the source benchmark snapshot. The input hash includes the normalized return values/timestamps, input caliber, original NAV anchor and available trade entry/exit metadata; filenames are excluded. Retain raw source snapshots separately if byte-level provenance is required.
 
 Default random control uses seed 12345 and 128 simulations; bootstrap routines also use seed 12345. Monte Carlo allows at most 4,000,000 elements per large work array, including padding, and at least 300 simulations. It skips oversized paths before RNG/index allocations. This is a per-array bound, not a claim about total process peak memory. The release tag, dependency versions and parameter overrides belong in every later calibration manifest.
+
+## v0.4.1 comparisons and formats
+
+ISO dates and compact calendar dates such as `20240229` refer to the same observation. Use decimal returns, explicit percent signs, or a column named `return_pct` for percentage points. A bare zero is valid alongside explicit percentages. Give every nonzero value an unambiguous unit.
+
+`lights.hold` compares annual return and signed maximum drawdown over the common window. Its values are `ahead`, `matched`, `behind`, `lower_return_smaller_drawdown` and `higher_return_deeper_drawdown`. Differences below 1e-9 in each fractional metric are treated as numerical equality. `lights.timing` independently reports `passed`, `weak`, `failed` or `unavailable`. The reason and p-value remain in the report metadata. Account paths with no benchmark have a null hold result. Accepted trade logs only expose descriptive statistics. The top-three concentration is low below 45%, medium from 45% up to 70%, and high from 70%. With no profitable trade the shares are null.

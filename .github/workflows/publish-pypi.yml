@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f278490f49f9fadc5c63b29dd3417191065544fb
+          ref: refs/tags/v0.4.1
           fetch-depth: 0
       - name: Verify the approved source is on main
         run: git merge-base --is-ancestor HEAD origin/main
@@ -41,13 +41,13 @@ jobs:
           from email.parser import BytesParser
           from pathlib import Path
 
-          assert importlib.metadata.version('qsx-score-free') == '0.4.0'
+          assert importlib.metadata.version('qsx-score-free') == '0.4.1'
           wheel, = Path('dist').glob('*.whl')
           with zipfile.ZipFile(wheel) as archive:
               metadata_name, = (n for n in archive.namelist() if n.endswith('.dist-info/METADATA'))
               metadata = BytesParser().parsebytes(archive.read(metadata_name))
           assert metadata['Name'] == 'qsx-score-free'
-          assert metadata['Version'] == '0.4.0'
+          assert metadata['Version'] == '0.4.1'
           for distribution in sorted(Path('dist').iterdir()):
               if distribution.suffix == '.whl':
                   with zipfile.ZipFile(distribution) as archive:
@@ -58,7 +58,7 @@ jobs:
                   package_info, = (data for name, data in entries if name.endswith('/PKG-INFO') and name.count('/') == 1)
                   sdist_metadata = BytesParser().parsebytes(package_info)
                   assert sdist_metadata['Name'] == 'qsx-score-free'
-                  assert sdist_metadata['Version'] == '0.4.0'
+                  assert sdist_metadata['Version'] == '0.4.1'
               for name, data in entries:
                   assert not Path(name).is_absolute() and '..' not in Path(name).parts
                   assert not {'.git', '.venv', '.env', '.pypirc', '.ssh', '.aws'}.intersection(Path(name).parts)
@@ -66,17 +66,17 @@ jobs:
                   assert not re.search(r'/Users/admin|/home/admin|\bpypi-[A-Za-z0-9_-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----', text), name
               print(distribution.name, hashlib.sha256(distribution.read_bytes()).hexdigest())
           try:
-              with urllib.request.urlopen('https://pypi.org/pypi/qsx-score-free/0.4.0/json', timeout=20):
+              with urllib.request.urlopen('https://pypi.org/pypi/qsx-score-free/0.4.1/json', timeout=20):
                   raise SystemExit('Version already exists; no upload is allowed')
           except urllib.error.HTTPError as error:
               if error.code != 404:
                   raise
           PY
-          qsx-score --version
+          (cd "$(mktemp -d)" && qsx-score --version && qsx-score --demo --lang zh)
           qsx-score examples/sample_returns.csv --profile other --no-auto-asset --lang en
       - uses: actions/upload-artifact@v4
         with:
-          name: qsx-score-free-0.4.0
+          name: qsx-score-free-0.4.1
           path: dist/
           if-no-files-found: error
           retention-days: 7
@@ -92,7 +92,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: qsx-score-free-0.4.0
+          name: qsx-score-free-0.4.1
           path: dist/
       - name: Publish using the project-bound trusted publisher
         uses: pypa/gh-action-pypi-publish@release/v1
