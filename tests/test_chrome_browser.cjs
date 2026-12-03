@@ -74,7 +74,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'qsx-chrome-browser-'));
       await tradingView.goto('https://www.tradingview.com/chart/qsx-extension-test/');
       await tradingView.locator('#qsx-diagnose-btn').click();
       await tradingView.locator('#qsx-file-input').setInputFiles(path.join(fixtures, 'account.csv'));
-      await tradingView.waitForFunction(() => document.querySelector('.qsx-score-number')?.textContent.trim() === '79.6');
+      await tradingView.waitForFunction(score => document.querySelector('.qsx-score-number')?.textContent.trim() === score,
+        String(expected.report.display));
       assert.ok((await tradingView.locator('.qsx-headline').textContent()).includes(expected.report.headline_local));
       assert.equal(await tradingView.locator('.qsx-smart-actions a').count(), 0);
       const firstPillar = Object.values(expected.report.pillars)[0];
