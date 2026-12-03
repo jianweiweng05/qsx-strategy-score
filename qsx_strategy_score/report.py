@@ -74,7 +74,9 @@ def _maybe_cjk_font(plt, *texts, pdf: bool = False) -> None:
                 from fontTools.ttLib import TTFont
                 with TTFont(path, fontNumber=0) as font:
                     if "CFF " in font or "CFF2" in font:
+                        # Matplotlib 3.11 sizes PDF glyph subsets using ps.fonttype.
                         plt.rcParams["pdf.fonttype"] = 3
+                        plt.rcParams["ps.fonttype"] = 3
             return
         plt.rcParams["font.family"] = "sans-serif"
         plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial", "Helvetica", "Liberation Sans"]
