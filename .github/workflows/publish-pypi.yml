@@ -2,6 +2,12 @@ name: Publish verified core to PyPI
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag to publish
+        required: true
+        default: v0.4.1
+        type: string
 
 permissions:
   contents: read
@@ -14,10 +20,19 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
+      - name: Validate the selected release
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/v0.4.1
+          ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0
       - name: Verify the approved source is on main
         run: git merge-base --is-ancestor HEAD origin/main
@@ -25,6 +40,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Build and validate distributions
+        env:
+          EXPECTED_VERSION: ${{ steps.release.outputs.version }}
         run: |
           python -m pip install --upgrade pip build twine
           python -m build
@@ -32,6 +49,7 @@ jobs:
           python -m pip install dist/*.whl
           python - <<'PY'
           import importlib.metadata
+          import os
           import hashlib
           import re
           import tarfile
@@ -41,13 +59,14 @@ jobs:
           from email.parser import BytesParser
           from pathlib import Path
 
-          assert importlib.metadata.version('qsx-score-free') == '0.4.1'
+          expected_version = os.environ['EXPECTED_VERSION']
+          assert importlib.metadata.version('qsx-score-free') == expected_version
           wheel, = Path('dist').glob('*.whl')
           with zipfile.ZipFile(wheel) as archive:
               metadata_name, = (n for n in archive.namelist() if n.endswith('.dist-info/METADATA'))
               metadata = BytesParser().parsebytes(archive.read(metadata_name))
           assert metadata['Name'] == 'qsx-score-free'
-          assert metadata['Version'] == '0.4.1'
+          assert metadata['Version'] == expected_version
           for distribution in sorted(Path('dist').iterdir()):
               if distribution.suffix == '.whl':
                   with zipfile.ZipFile(distribution) as archive:
@@ -58,7 +77,7 @@ jobs:
                   package_info, = (data for name, data in entries if name.endswith('/PKG-INFO') and name.count('/') == 1)
                   sdist_metadata = BytesParser().parsebytes(package_info)
                   assert sdist_metadata['Name'] == 'qsx-score-free'
-                  assert sdist_metadata['Version'] == '0.4.1'
+                  assert sdist_metadata['Version'] == expected_version
               for name, data in entries:
                   assert not Path(name).is_absolute() and '..' not in Path(name).parts
                   assert not {'.git', '.venv', '.env', '.pypirc', '.ssh', '.aws'}.intersection(Path(name).parts)
@@ -66,7 +85,7 @@ jobs:
                   assert not re.search(r'/Users/admin|/home/admin|\bpypi-[A-Za-z0-9_-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----', text), name
               print(distribution.name, hashlib.sha256(distribution.read_bytes()).hexdigest())
           try:
-              with urllib.request.urlopen('https://pypi.org/pypi/qsx-score-free/0.4.1/json', timeout=20):
+              with urllib.request.urlopen(f'https://pypi.org/pypi/qsx-score-free/{expected_version}/json', timeout=20):
                   raise SystemExit('Version already exists; no upload is allowed')
           except urllib.error.HTTPError as error:
               if error.code != 404:
@@ -76,7 +95,7 @@ jobs:
           qsx-score examples/sample_returns.csv --profile other --no-auto-asset --lang en
       - uses: actions/upload-artifact@v4
         with:
-          name: qsx-score-free-0.4.1
+          name: qsx-score-free-${{ steps.release.outputs.version }}
           path: dist/
           if-no-files-found: error
           retention-days: 7
@@ -92,7 +111,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: qsx-score-free-0.4.1
+          name: qsx-score-free-${{ needs.build.outputs.version }}
           path: dist/
       - name: Publish using the project-bound trusted publisher
         uses: pypa/gh-action-pypi-publish@release/v1

@@ -30,6 +30,13 @@ Follow this process for changes to score thresholds, caps, grades, tier eligibil
 
 The tag workflow tests and builds the versioned GitHub Release. The separate manually dispatched PyPI workflow checks out the approved tag, verifies it is reachable from main, checks distribution contents and requires a version that does not already exist. The project-bound publisher then uploads those exact build artifacts. Verify the PyPI file hashes and the offline demo from a fresh installation before directing users to the new version. Earlier published releases remain accessible by version.
 
+Select the new stable tag in the PyPI workflow's `tag` input. Production checks
+for a tested stable GitHub release every ten minutes and requires the same runtime
+files to be available on PyPI. It builds the website examples from that release,
+then switches the website and scoring service together. The checked source tag and
+file checksums are recorded on the deployment host. Website deployment and rollback
+are maintained in `quantscopex-site/ops/sync_free_scorer.py` and its deployment script.
+
 Core version (`qsx-score --version`), scoring-rule version and Chrome extension version are separate identities. Read the core version from the scoring response and the extension version from `chrome-extension/manifest.json`; verify the store listing separately.
 
 ## Proposed GitHub topics
