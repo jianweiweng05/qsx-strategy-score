@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install CJK report fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk fonts-nanum
       - name: Install
         run: |
           python -m pip install --upgrade pip
