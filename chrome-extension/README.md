@@ -1,8 +1,8 @@
 # QSX Strategy Score
 
-This repository contains extension **1.4.1** (`manifest.json`). It displays results from the same hosted API as the website. Each response identifies the scoring core separately, currently **v0.4.1**. The public Chrome Web Store version was **1.4.0** when checked on 2026-12-03. A new store submission has its own review and publication status.
+This repository contains extension **1.4.2** (`manifest.json`). It displays results from the same hosted API as the website. The response identifies the actual scoring core. Version 1.4.2 leads a closed-trade result with its trade count and concentration. The Web Store manages its own review and publication schedule.
 
-Version 1.4.1 runs TradingView requests through the extension's Manifest V3 service worker, checks files with the website preflight, and displays the engine's next-step guidance. Account scores, comparison conclusions and recommendations update with the website's weekly verified core release sync. Packaged interface changes are distributed through Chrome Web Store updates.
+Version 1.4.2 runs TradingView requests through the extension's Manifest V3 service worker, checks files with the website preflight, and displays the engine's next-step guidance. Account scores, comparison conclusions and recommendations update with the website's weekly verified core release sync. Packaged interface changes are distributed through Chrome Web Store updates.
 
 Account returns and NAV receive supported historical screening checks. Accepted closed-trade logs show descriptive statistics only: account score/risk/ratings and Overlay are N/A. Results and artifacts support `en`, `zh`, `ja`, `ko`, `es`, and `pt-BR`; account diagnostic PDFs have three pages and descriptive trade PDFs have one.
 
@@ -53,8 +53,8 @@ The extension supports:
 5. Open the extension popup and upload a strategy file.
 
 Build the complete store package with `bash scripts/package_chrome_extension.sh`.
-It writes `dist/qsx-strategy-score-chrome-v1.4.1.zip` and can run from any directory.
-Extension release tags use `chrome-v1.4.1` and are published with `--latest=false`
+It writes `dist/qsx-strategy-score-chrome-v1.4.2.zip` and can run from any directory.
+Extension release tags use `chrome-v1.4.2` and are published with `--latest=false`
 so the repository's latest scoring-core release continues to identify the core.
 
 ## Chrome Web Store Checklist

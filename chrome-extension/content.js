@@ -488,7 +488,7 @@ function normalizeScorePayload(payload, lang) {
       ...report,
       pillars,
       triage: payload.triage,
-      headline_local: report.headline_local || report.meta?.headline_local || (lang === 'zh' ? (report.meta?.headline_zh || report.headline) : report.headline),
+      headline_local: (report.meta?.descriptive_only && payload.triage?.dependency_lite?.reason) || report.headline_local || report.meta?.headline_local || (lang === 'zh' ? (report.meta?.headline_zh || report.headline) : report.headline),
     meta: { ...(report.meta || {}), resolved_asset: payload.resolved_asset || null,
       benchmark_source: report.meta?.benchmark_source || (payload.benchmark ? (payload.resolved_asset ? 'bundled_asset' : 'custom_file') : null) },
     };
@@ -526,18 +526,18 @@ function normalizeScorePayload(payload, lang) {
       <div class="qsx-score-card">
         <div class="qsx-score-header">
           <div class="qsx-score-number">
-            ${data.display == null ? 'N/A' : escapeHtml(String(data.display))}
+            ${escapeHtml(String(data.meta?.descriptive_only ? (trade?.n_trades ?? '—') : (data.display ?? 'N/A')))}
           </div>
           <div class="qsx-score-grade">
             <span class="qsx-badge">
-              ${data.meta?.descriptive_only ? 'N/A' : escapeHtml(localizedGrade(data.grade, lang))}
+              ${escapeHtml(data.meta?.descriptive_only ? labels.trades : localizedGrade(data.grade, lang))}
             </span>
           </div>
         </div>
 
         <div class="qsx-headline">
           ${escapeHtml(data.headline_local || data.headline || '')}
-          <p>${escapeHtml(searchNote(data.meta || {}, lang))} · ${escapeHtml(QSXApi.copy(lang).proxyNote)} · core ${escapeHtml(String(data.meta?.core_version || 'unknown'))}</p>
+          <p>${data.meta?.descriptive_only ? '' : escapeHtml([searchNote(data.meta || {}, lang), labels.proxyNote, ''].join(' · '))}core ${escapeHtml(String(data.meta?.core_version || 'unknown'))}</p>
         </div>
 
         <div class="qsx-pillars">

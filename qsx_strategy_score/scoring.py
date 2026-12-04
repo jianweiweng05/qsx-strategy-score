@@ -268,7 +268,17 @@ def _hold_outcome(cmp: dict) -> str:
 
 def comparison_text(lights: dict, lang: str) -> str:
     gap = "" if lang in {"zh", "ja"} else " "
-    return gap.join((t("hold." + lights["hold"], lang), t("timing." + lights["timing"], lang)))
+    timing_key = "static.not_beaten" if lights.get("static_reference") == "not_beaten" else "timing." + lights["timing"]
+    return gap.join((t("hold." + lights["hold"], lang), t(timing_key, lang)))
+
+
+def fixed_exposure_detail(report, lang: str) -> Optional[str]:
+    if report.lights.get("static_reference") != "not_beaten":
+        return None
+    control = report.meta["random_control"]
+    reference = (control["native_static_reference"]["calmar"]
+                 if control["reason_code"] == "NATIVE_STATIC_EXPOSURE_NOT_BEATEN" else control["static_calmar"])
+    return t("static.detail", lang, strategy=control["strat_calmar"], reference=reference)
 
 
 def _benchmark(cmp: dict) -> SubScore:
@@ -342,6 +352,7 @@ def _random_control_gate(benchmark: dict, *, meta: Optional[dict] = None,
     either side. Unsupported/degenerate cases abstain rather than award an edge.
     """
     base = dict(available=False, method="daily_signed_beta_proxy", seed=int(seed),
+                static_reference_status="unavailable",
                 cost_basis="zero_incremental_cost_proxy; actual costs unknown",
                 exposure_basis="absolute regression beta; occupancy unknown")
     def unavailable(reason, **extra):
@@ -376,7 +387,7 @@ def _random_control_gate(benchmark: dict, *, meta: Optional[dict] = None,
     if not np.isfinite(strat_cal) or not np.isfinite(static_cal):
         return unavailable("NONFINITE_COMPARISON_METRIC", **stats)
     if strat_cal <= static_cal + max(1e-9, abs(static_cal) * 1e-8):
-        return unavailable("STATIC_EXPOSURE_NOT_BEATEN", **stats)
+        return unavailable("STATIC_EXPOSURE_NOT_BEATEN", static_reference_status="not_beaten", **stats)
     native = benchmark.get("native_static_reference") or metrics.native_static_reference(
         benchmark["strat_curve"], benchmark["bnh_curve"], paired)
     stats["native_static_reference"] = native
@@ -385,7 +396,8 @@ def _random_control_gate(benchmark: dict, *, meta: Optional[dict] = None,
             return unavailable("NATIVE_STATIC_REFERENCE_UNAVAILABLE", **stats)
         native_cal = native["calmar"]
         if strat_cal <= native_cal + max(1e-9, abs(native_cal) * 1e-8):
-            return unavailable("NATIVE_STATIC_EXPOSURE_NOT_BEATEN", **stats)
+            return unavailable("NATIVE_STATIC_EXPOSURE_NOT_BEATEN", static_reference_status="not_beaten", **stats)
+    stats["static_reference_status"] = "passed"
     rng = np.random.default_rng(seed)
     vals = ar.to_numpy(dtype=float)
     sims = int(max(32, min(sims, 512)))
@@ -512,6 +524,13 @@ class UnifiedReport:
     display: Optional[float] = None           # public grade-scale score (90s=优, 80s=良, 60s=及格, <60 fail)
     grade: str = ""               # human grade label (优/良/及格/未达标/存疑)
 
+    @property
+    def path_risk(self) -> Optional[float]:
+        """Invert the diagnostic before its separate school-grade display mapping."""
+        raw = self.credibility.raw.get("unscaled_value", self.credibility.value)
+        risk = overfit_risk_score(raw)
+        return round(risk, 1) if risk is not None else None
+
     def subscores(self) -> dict:
         d = {"Return quality": self.return_quality, "Credibility": self.credibility,
              "Drawdown risk": self.risk}
@@ -525,8 +544,7 @@ class UnifiedReport:
         return _json_safe(dict(
             overall=self.overall, display=self.display, grade=self.grade,
             judgement=self.judgement, tier=self.tier,
-            overfit_risk=_v(SubScore(overfit_risk_score(self.credibility.value), {})),
-            path_risk=_v(SubScore(overfit_risk_score(self.credibility.value), {})),
+            overfit_risk=self.path_risk, path_risk=self.path_risk,
             evidence=self.meta.get("evidence", {}),
             headline=self.headline, lights=self.lights,
             pillars={k: dict(value=_v(s), raw=s.raw) for k, s in self.subscores().items()},
@@ -654,7 +672,7 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
         # bar (red), not just in the verdict, so it can't sit at a high credibility.
         cred = replace(cred, value=min(cred.value, 28.0))
     rq = replace(rq, value=min(rq.value, 99.0))
-    cred = replace(cred, value=min(cred.value, 99.0))
+    cred = replace(cred, raw={**cred.raw, "unscaled_value": cred.value}, value=min(cred.value, 99.0))
     risk = replace(risk, value=min(risk.value, 99.0))
 
     # map each pillar onto the public grade scale, THEN average -> the three bars
@@ -726,7 +744,8 @@ def score_unified(returns: pd.Series, profile_name: str = "other", *,
             edge_light = "marginal"
         else:
             edge_light = "beat"
-    lights = dict(sample=("thin" if sample_hard else "ok"), edge=edge_light, hold=hold, timing=timing)
+    lights = dict(sample=("thin" if sample_hard else "ok"), edge=edge_light, hold=hold, timing=timing,
+                  static_reference=rc["static_reference_status"])
 
     # --- the pillar-weighted base score (this is exactly what the 3 bars average to) ---
     uncapped = round(min(max(overall, 0.0), 99.0), 1)

@@ -41,7 +41,11 @@ _COLUMN_FORWARD_PREFIXES = ("future_", "forward_", "target_", "next_")
 
 
 class InputError(ValueError):
-    """Raised when the uploaded file cannot be unambiguously interpreted."""
+    """A safe categorical code accompanies the detailed diagnostic for the uploader."""
+
+    def __init__(self, message: str, *, code: str = "engine_reject"):
+        super().__init__(message)
+        self.code = code
 
 
 def normalize_column_name(column: object) -> str:
@@ -178,12 +182,12 @@ def _equity_sanity(returns: pd.Series) -> None:
     (a real strategy never compounds past ~1e9×; that means a units/format error)."""
     arr = np.asarray(returns, dtype=float)
     if not np.isfinite(arr).all():
-        raise InputError("returns contain non-finite values after processing.")
+        raise InputError("returns contain non-finite values after processing.", code="bad_returns")
     growth = float(np.prod(1.0 + arr))
     if (not np.isfinite(growth)) or growth > 1e9:
         raise InputError(
             "resulting equity is implausibly large (>1e9×) — almost always a units/format "
-            "problem (percent treated as decimal) or the wrong column was scored.")
+            "problem (percent treated as decimal) or the wrong column was scored.", code="implausible_growth")
 
 
 def _read_csv_smart(source) -> pd.DataFrame:
@@ -217,7 +221,7 @@ def _read_csv_smart(source) -> pd.DataFrame:
     if first_df is not None:
         return first_df                                    # genuinely single-column
     detail = f": {first_error}" if first_error else ""
-    raise InputError(f"could not parse the text file as CSV/TSV{detail}.")
+    raise InputError(f"could not parse the text file as CSV/TSV{detail}.", code="parse_error")
 
 
 def _normalise_excel_frame(df: pd.DataFrame) -> pd.DataFrame:
@@ -317,7 +321,7 @@ def _read_excel_smart(source, filename: Optional[str] = None) -> pd.DataFrame:
             continue
     if sheets is None:
         hint = "install openpyxl for .xlsx/.xlsm or xlrd for legacy .xls"
-        raise InputError(f"could not parse the Excel workbook ({hint}): {last_error}")
+        raise InputError(f"could not parse the Excel workbook ({hint}): {last_error}", code="parse_error")
 
     best = None
     best_score = -1
@@ -330,7 +334,7 @@ def _read_excel_smart(source, filename: Optional[str] = None) -> pd.DataFrame:
             best = (sheet_name, df)
             best_score = score
     if best is None:
-        raise InputError("Excel workbook has no usable sheet with at least two columns and two data rows.")
+        raise InputError("Excel workbook has no usable sheet with at least two columns and two data rows.", code="parse_error")
     return best[1]
 
 
@@ -372,7 +376,7 @@ def _coerce_numeric(s: pd.Series):
     if (marked & nonzero).any():
         if (~marked & nonzero).any():
             raise InputError("MIXED_RETURN_UNITS: mark every nonzero percentage with %, "
-                             "use a _pct column for percentage points, or convert all values to decimals.")
+                             "use a _pct column for percentage points, or convert all values to decimals.", code="ambiguous_return_units")
         return num.where(~marked, num / 100.0), True
     return num, False
 
@@ -428,11 +432,11 @@ def _checked_period_rows(dt: pd.Series, values: pd.Series) -> tuple[pd.DataFrame
     """One value per period endpoint; never select a conflicting row by order."""
     work = pd.DataFrame({"dt": dt, "v": values})
     if work["dt"].isna().any():
-        raise InputError("unparseable or missing timestamp; correct the source dates before scoring.")
+        raise InputError("unparseable or missing timestamp; correct the source dates before scoring.", code="bad_time")
     if not np.isfinite(work["v"].to_numpy(dtype=float)).all():
-        raise InputError("missing, unparseable or non-finite value; no return/price rows were discarded.")
+        raise InputError("missing, unparseable or non-finite value; no return/price rows were discarded.", code="bad_returns")
     if (work.groupby("dt")["v"].nunique() > 1).any():
-        raise InputError("conflicting values at a duplicate timestamp; supply one value per period endpoint.")
+        raise InputError("conflicting values at a duplicate timestamp; supply one value per period endpoint.", code="duplicate_period")
     clean = work.drop_duplicates(subset="dt").sort_values("dt")
     return clean, len(work) - len(clean)
 
@@ -443,14 +447,14 @@ def _reject_overlapping_trades(work: pd.DataFrame) -> None:
     latest_end = None
     for start, end in ordered[["entry_dt", "dt"]].itertuples(index=False, name=None):
         if latest_end is not None and start < latest_end:
-            raise InputError("overlapping positions are not supported; upload aggregate account returns or an equity curve.")
+            raise InputError("overlapping positions are not supported; upload aggregate account returns or an equity curve.", code="trade_structure")
         latest_end = end if latest_end is None else max(latest_end, end)
 
 
 def _pick_date_column(df: pd.DataFrame, date_column: Optional[str]) -> str:
     if date_column is not None:
         if date_column not in df.columns:
-            raise InputError(f"date column '{date_column}' not found; have {list(df.columns)}")
+            raise InputError(f"date column '{date_column}' not found; have {list(df.columns)}", code="missing_time")
         return date_column
     for col in df.columns:
         if any(h in str(col).lower() for h in _DATE_HINTS):
@@ -462,14 +466,15 @@ def _pick_date_column(df: pd.DataFrame, date_column: Optional[str]) -> str:
         return first
     raise InputError(
         "could not find a date/time column. Pass date_column=... explicitly "
-        f"(columns: {list(df.columns)})."
+        f"(columns: {list(df.columns)}).",
+        code="missing_time",
     )
 
 
 def _pick_value_column(df: pd.DataFrame, date_col: str, column: Optional[str]) -> str:
     if column is not None:
         if column not in df.columns:
-            raise InputError(f"value column '{column}' not found; have {list(df.columns)}")
+            raise InputError(f"value column '{column}' not found; have {list(df.columns)}", code="unknown_shape")
         return column
     candidates = [c for c in df.columns if c != date_col
                   and pd.api.types.is_numeric_dtype(df[c])]
@@ -481,7 +486,7 @@ def _pick_value_column(df: pd.DataFrame, date_col: str, column: Optional[str]) -
             if _coerce_numeric(df[c])[0].notna().mean() > 0.8:
                 candidates.append(c)
     if not candidates:
-        raise InputError("no numeric value column found.")
+        raise InputError("no numeric value column found.", code="bad_returns")
     if len(candidates) == 1:
         return candidates[0]
     # prefer a clearly-named one
@@ -489,7 +494,8 @@ def _pick_value_column(df: pd.DataFrame, date_col: str, column: Optional[str]) -
         if any(h in str(c).lower() for h in _RETURN_HINTS + _EQUITY_HINTS):
             return c
     raise InputError(
-        f"multiple numeric columns {candidates}; pass column=... to choose one."
+        f"multiple numeric columns {candidates}; pass column=... to choose one.",
+        code="unknown_shape",
     )
 
 
@@ -682,7 +688,7 @@ def _load_trade_log(df: pd.DataFrame, tl: dict, warnings: list):
         raise InputError(tl.get("reason") or (
             "detected a trade log, but it only has an absolute (USDT/$) PnL column "
             "and no % return. Add a pnl_pct/return_pct column, or upload a returns "
-            "or equity-curve file instead."))
+            "or equity-curve file instead."), code="trade_return_units")
     source_df = df
     n_ignored_event_rows = 0
     tv_entry_by_trade: Optional[dict] = None
@@ -697,9 +703,9 @@ def _load_trade_log(df: pd.DataFrame, tl: dict, warnings: list):
                 if len(entry_rows):
                     entry_rows["_entry_dt"] = _parse_dates(entry_rows[tl["exit"]])
                     if entry_rows["_entry_dt"].isna().any():
-                        raise InputError("every trade needs valid entry and exit timestamps.")
+                        raise InputError("every trade needs valid entry and exit timestamps.", code="trade_times")
                     if entry_rows[trade_col].isna().any() or entry_rows[trade_col].duplicated().any():
-                        raise InputError("ambiguous TradingView entry identifiers; partial or pyramided entries are unsupported.")
+                        raise InputError("ambiguous TradingView entry identifiers; partial or pyramided entries are unsupported.", code="trade_structure")
                     entry_rows = entry_rows.sort_values("_entry_dt")
                     if len(entry_rows):
                         tv_entry_by_trade = (
@@ -724,15 +730,15 @@ def _load_trade_log(df: pd.DataFrame, tl: dict, warnings: list):
         work_data["entry_dt"] = entry_dt
     work = pd.DataFrame(work_data).sort_values("dt")
     if entry_dt is None or work[["entry_dt", "dt"]].isna().any().any():
-        raise InputError("every trade needs valid entry and exit timestamps; upload account returns/NAV if these are unavailable.")
+        raise InputError("every trade needs valid entry and exit timestamps; upload account returns/NAV if these are unavailable.", code="trade_times")
     if (work["entry_dt"] > work["dt"]).any():
-        raise InputError("trade entry is after exit; correct the source timestamps.")
+        raise InputError("trade entry is after exit; correct the source timestamps.", code="trade_times")
     if not np.isfinite(work["v"].to_numpy(dtype=float)).all():
-        raise InputError("trade returns contain missing or non-finite values; no trades were discarded.")
+        raise InputError("trade returns contain missing or non-finite values; no trades were discarded.", code="bad_returns")
     _reject_overlapping_trades(work)
     n_dropped = 0
     if len(work) < 3:
-        raise InputError("fewer than 3 valid trades after cleaning.")
+        raise InputError("fewer than 3 valid trades after cleaning.", code="short_observations")
     rets = work["v"].to_numpy(dtype=float)
     guess_note = (" — unit GUESSED from magnitude; name the column pnl_pct or "
                   "return_pct (percent) vs pnl/return (decimal) to be explicit"
@@ -750,7 +756,7 @@ def _load_trade_log(df: pd.DataFrame, tl: dict, warnings: list):
                         "returns; rename the column to pnl_pct to force percent")
     bad = rets <= -1.0
     if bad.any():
-        raise InputError("trade return <= -100% is unsupported by this parser; the loss has not been clipped or removed.")
+        raise InputError("trade return <= -100% is unsupported by this parser; the loss has not been clipped or removed.", code="unsupported_loss")
     returns = pd.Series(rets, index=pd.DatetimeIndex(work["dt"].to_numpy()), name=str(tl["pnl"]))
     idx = returns.index
     span_years = (idx[-1] - work["entry_dt"].min()).total_seconds() / SECONDS_PER_YEAR
@@ -762,7 +768,7 @@ def _load_trade_log(df: pd.DataFrame, tl: dict, warnings: list):
         sv = source_df[sym_col].dropna().astype(str).str.strip().str.upper()
         symbols = sv[sv != ""].unique()
         if len(symbols) > 1:
-            raise InputError("multi-symbol trade logs are unsupported; upload aggregate account returns or an equity curve.")
+            raise InputError("multi-symbol trade logs are unsupported; upload aggregate account returns or an equity curve.", code="trade_structure")
         symbol = str(symbols[0]) if len(symbols) else None
     valid_event_times = work[["entry_dt", "dt"]]
     meta = dict(
@@ -811,7 +817,7 @@ def load_returns(
     df = _normalize_user_columns(_read_table_smart(source, filename=filename))
     if df.shape[1] < 2:
         raise InputError("need at least a date column and a value column "
-                         "(only one column found, even after delimiter sniffing).")
+                         "(only one column found, even after delimiter sniffing).", code="unknown_shape")
     warnings: list = _forward_looking_input_warnings(df, source_name)
 
     # trade log? (has both entry & exit columns) — handle before generic detection
@@ -820,7 +826,7 @@ def load_returns(
         if tl is not None:
             return _load_trade_log(df, tl, warnings)
         if input_type == "trade_log":
-            raise InputError("input_type='trade_log' but no entry/exit columns were found.")
+            raise InputError("input_type='trade_log' but no entry/exit columns were found.", code="trade_times")
 
     date_col = _pick_date_column(df, date_column)
     val_col = _pick_value_column(df, date_col, column)
@@ -833,7 +839,7 @@ def load_returns(
     if n_dropped:
         warnings.append(f"removed {n_dropped} identical duplicate timestamp row(s)")
     if len(work) < 3:
-        raise InputError("fewer than 3 valid rows after cleaning.")
+        raise InputError("fewer than 3 valid rows after cleaning.", code="short_observations")
     s = pd.Series(work["v"].to_numpy(), index=pd.DatetimeIndex(work["dt"]), name=val_col)
 
     # decide returns vs equity
@@ -842,16 +848,17 @@ def load_returns(
         if detected is None:
             raise InputError(
                 "could not tell whether this is a returns or an equity series. "
-                "Re-run with input_type='returns' or input_type='equity'."
+                "Re-run with input_type='returns' or input_type='equity'.",
+                code="unknown_shape",
             )
         input_type = detected
         warnings.append(f"input_type auto-detected as '{input_type}' ({reason})")
     elif input_type not in ("returns", "equity"):
-        raise InputError("input_type must be 'auto', 'returns', 'equity' or 'trade_log'.")
+        raise InputError("input_type must be 'auto', 'returns', 'equity' or 'trade_log'.", code="unknown_shape")
 
     if input_type == "equity":
         if (s <= 0).any():
-            raise InputError("equity series must be strictly positive.")
+            raise InputError("equity series must be strictly positive.", code="invalid_equity")
         returns = s.pct_change().dropna()
         returns.attrs["initial_time"] = s.index[0]
     else:
@@ -860,7 +867,7 @@ def load_returns(
             raise InputError(
                 "returns contain a period <= -100%, which makes equity zero or negative. "
                 "This scorer does not support bankruptcy/negative equity paths. "
-                "Verify units; do not clip or remove a genuine loss.")
+                "Verify units; do not clip or remove a genuine loss.", code="unsupported_loss")
         extreme_pos = returns > 3.0
         big_abs_share = float((returns.abs() > 1.0).mean())
         median_abs = float(returns.abs().median()) if len(returns) else 0.0
@@ -882,9 +889,9 @@ def load_returns(
             )
 
     if len(returns) < 3:
-        raise InputError("fewer than 3 usable returns after processing.")
+        raise InputError("fewer than 3 usable returns after processing.", code="short_observations")
     if account_return_grid_reason(returns, input_type=input_type):
-        raise InputError("INCOMPLETE_INTRADAY_RETURNS: intraday returns must use a complete regular UTC grid; mixed or missing intervals cannot establish an account path. Upload actual NAV observations if returns are unavailable.")
+        raise InputError("INCOMPLETE_INTRADAY_RETURNS: intraday returns must use a complete regular UTC grid; mixed or missing intervals cannot establish an account path. Upload actual NAV observations if returns are unavailable.", code="incomplete_grid")
     _equity_sanity(returns)
 
     # ppy from data ONLY

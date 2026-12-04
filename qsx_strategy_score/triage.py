@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from . import metrics
+from .scoring import fixed_exposure_detail
 from .i18n import unavailable_reason, t
 
 
@@ -263,6 +264,12 @@ def next_step(report, *, lang: str = "en") -> dict:
                     primary_action={"id": "add_account_path", "label": t("upload_account_path", lang)},
                     secondary_action=None, title=t("trade_only_title", lang), body=t("account_path_required", lang))
     rc_reason = report.meta.get("random_control_unavailable_reason")
+    detail = fixed_exposure_detail(report, lang)
+    if detail:
+        return dict(route="collect_evidence", reason_codes=reasons,
+                    primary_action={"id": "review_comparison_limits", "label": t("static.title", lang)},
+                    secondary_action=None, title=t("static.title", lang),
+                    body=detail)
     if status != "qualified" and evidence.get("benchmark_available") and rc_reason:
         return dict(route="collect_evidence", reason_codes=reasons,
                     primary_action={"id": "review_comparison_limits", "label": t("review_comparison_limits", lang)},

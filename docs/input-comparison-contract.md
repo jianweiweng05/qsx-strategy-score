@@ -38,3 +38,11 @@ Default random control uses seed 12345 and 128 simulations; bootstrap routines a
 ISO dates and compact calendar dates such as `20240229` refer to the same observation. Use decimal returns, explicit percent signs, or a column named `return_pct` for percentage points. A bare zero is valid alongside explicit percentages. Give every nonzero value an unambiguous unit.
 
 `lights.hold` compares annual return and signed maximum drawdown over the common window. Its values are `ahead`, `matched`, `behind`, `lower_return_smaller_drawdown` and `higher_return_deeper_drawdown`. Differences below 1e-9 in each fractional metric are treated as numerical equality. `lights.timing` independently reports `passed`, `weak`, `failed` or `unavailable`. The reason and p-value remain in the report metadata. Account paths with no benchmark have a null hold result. Accepted trade logs only expose descriptive statistics. The top-three concentration is low below 45%, medium from 45% up to 70%, and high from 70%. With no profitable trade the shares are null.
+
+## v0.4.2 diagnostics and uploads
+
+For account paths, `lights.static_reference` records `not_beaten`, `passed` or `unavailable`. A strategy that did not exceed a measured fixed-exposure Calmar has no simulated random p-value. The independent `lights.timing` field continues to describe the random test. The report supplies the correct frequency-specific comparison values in `meta.random_control`.
+
+`path_risk` and the legacy `overfit_risk` alias are equal. Both invert the integrity-adjusted credibility diagnostic before the display curve. Closed trades retain null account risk and grade values. The trade concentration denominator is the sum of positive individual trade percentage returns.
+
+Free upload preflight uses the scoring parser. Blocked uploads include an issue code, for example `ambiguous_return_units`, `duplicate_period`, `trade_times`, `trade_structure`, `unsupported_loss` or `incomplete_grid`. The uploader can see diagnostic detail. Usage reporting can aggregate known codes without recording filenames, rows, field names or error text.

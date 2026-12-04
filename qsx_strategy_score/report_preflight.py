@@ -291,8 +291,7 @@ def preflight_score_upload(raw: bytes, filename: Optional[str] = None,
         return {
             "status": "blocked",
             "ready": False,
-            "issues": [_issue("ambiguous_return_units" if str(e).startswith("MIXED_RETURN_UNITS:")
-                              else "engine_reject", "blocker", str(e))],
+            "issues": [_issue(e.code, "blocker", str(e))],
             "fixes": base.get("fixes", []),
             "details": base.get("details", {}),
         }

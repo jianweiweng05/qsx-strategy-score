@@ -16,7 +16,7 @@ import pandas as pd
 
 from .i18n import has_message, localize_cap_reason, t, unavailable_reason
 from .metrics import equity_curve
-from .scoring import comparison_text, overfit_risk_score
+from .scoring import comparison_text, fixed_exposure_detail
 
 DISCLAIMER = (
     "This score measures historical backtest QUALITY, not future performance, "
@@ -335,6 +335,9 @@ def _png_card_headline(report, lang: str = "en") -> str:
     compact social/share card, so the protagonist line must be short enough to
     survive fixed-size rendering without clipping.
     """
+    if (report.lights.get("static_reference") == "not_beaten"
+            and report.headline == comparison_text(report.lights, "en")):
+        return t("static.not_beaten", lang)
     if lang != "en":
         return _localized_headline(report, lang)
     edge = report.lights.get("edge")
@@ -678,13 +681,13 @@ def method_note(report, lang="en") -> str:
 
 def descriptive_lines(report, lang="en", triage=None) -> list:
     x = report.meta["trade_summary"]
-    lines = [t("trade_only_title", lang), t("account_path_required", lang),
-            t("trade_count_win", lang, n=x["n_trades"], win=x["win_rate"]),
+    lines = [t("trade_only_title", lang), t("trade_count_win", lang, n=x["n_trades"], win=x["win_rate"]),
             t("trade_return_stats", lang, mean=x["mean_return"], median=x["median_return"],
               best=x["best_return"], worst=x["worst_return"])]
     dependency = (triage or {}).get("dependency_lite", {})
     if dependency.get("type") == "trade_dependency_scan":
-        lines.append(f"{dependency['reason']} ({dependency['label_local']})")
+        lines.insert(1, dependency["reason"])
+    lines.append(t("account_path_required", lang))
     return lines
 
 
@@ -708,15 +711,15 @@ def _render_descriptive_artifact(report, out_path, lang, triage):
 
 def render_unified_text(report, *, lang: str = "en", triage: Optional[dict] = None) -> str:
     if report.meta.get("descriptive_only"):
-        return "QSX Strategy Score · N/A\n" + "\n".join(descriptive_lines(report, lang, triage))
-    from .coaching import coaching as _coaching
+        return "QSX Strategy Score\n" + "\n".join(descriptive_lines(report, lang, triage))
+    from .coaching import coaching as _coaching, follow_up
     co = _coaching(report)
     emoji, _c, _w = _unified_status(report)
-    L = ["=" * 64]
-    L.append(f"  {t('score_title', lang):<28} {report.display:5.1f} / 100   {emoji} {_png_grade(report.grade, lang)}")
+    L = ["=" * 64, "  QSX Strategy Score"]
     headline = _localized_headline(report, lang)
     for ln in textwrap.wrap(headline, width=58):
         L.append("  " + ln)
+    L.append(f"  {t('historical_path_score', lang):<28} {report.display:5.1f} / 100   {emoji} {_png_grade(report.grade, lang)}")
     cn = _cap_note(report, lang)
     if cn:
         L.append("  (" + cn + ")")
@@ -764,21 +767,14 @@ def render_unified_text(report, *, lang: str = "en", triage: Optional[dict] = No
     pro_cta = (triage or {}).get("pro_unlock_map", {}).get("cta") or t("pro_cta", lang)
     for ln in textwrap.wrap(pro_cta, width=60):
         L.append("  " + ln)
-    if report.judgement == "FLAGGED":
-        enc_key = "encouragement.flagged"
-    elif report.judgement == "CAUTION" or co["issues"]:
-        enc_key = "encouragement.caution"
-    else:
-        enc_key = "encouragement.ok"
-    enc = t(enc_key, lang)
-    L.append("  " + (enc or ""))
+    L.append("  " + follow_up(report, lang))
     if triage:
         L.append("-" * 64)
         L.append("  " + ((triage.get("pro_unlock_map") or {}).get("headline") or t("pro_unlocks_short", lang)))
     L.append("-" * 64)
     L.append("  " + (t("free_triage", lang) if lang != "en" else DISCLAIMER.replace("\n", "\n  ")))
     L.append("  " + method_note(report, lang))
-    if report.meta.get("random_control_unavailable_reason"):
+    if report.lights.get("static_reference") != "not_beaten" and report.meta.get("random_control_unavailable_reason"):
         L.append("  " + t("random_na", lang) + " — " + unavailable_reason(report.meta["random_control_unavailable_reason"], lang))
     L.append("  " + t("proxy_scope", lang))
     L.append("=" * 64)
@@ -1013,7 +1009,7 @@ def render_unified_png(report, returns: pd.Series, out_path: str, *,
 
     # Score + verdict.
     score_ax = axis_box([0.045, 0.63, 0.205, 0.205], face="#111820", edge="#2a3647")
-    score_ax.text(0.09, 0.82, f"QSX {_png_label('score', lang)}", fontsize=10.5, color=_CARD_MUTED,
+    score_ax.text(0.09, 0.82, t("historical_path_score", lang), fontsize=10.5, color=_CARD_MUTED,
                   fontweight="bold", va="top")
     score_ax.text(0.09, 0.47, f"{report.display:.0f}", fontsize=54,
                   fontweight="bold", color=accent, va="center", family="monospace")
@@ -1058,15 +1054,15 @@ def render_unified_png(report, returns: pd.Series, out_path: str, *,
     # Four summary metrics.
     mdd = float(report.risk.raw.get("mdd") or 0.0)
     mdd_abs = abs(mdd)
-    calmar_value = (float(m.get("cagr") or 0.0) / mdd_abs) if mdd_abs > 1e-12 else 0.0
+    calmar_text = f"{float(m.get('cagr') or 0.0) / mdd_abs:.2f}" if mdd_abs > 1e-12 else "N/A"
     metric_y, metric_h, gap = 0.49, 0.115, 0.017
     metric_w = (0.91 - 3 * gap) / 4
-    overfit_risk = overfit_risk_score(report.credibility.value)
+    overfit_risk = report.path_risk
     metrics = [
         (_png_label("return_quality", lang), f"{report.return_quality.value:.0f}/100", _grade_color(report.return_quality.value), ""),
         (t("path_risk", lang), f"{overfit_risk:.0f}/100", _risk_color(overfit_risk), ""),
-        (_png_label("maxdd", lang), f"{mdd * 100:.0f}%", _grade_color(report.risk.value), _png_label("historical_path", lang)),
-        (_png_label("calmar", lang), f"{calmar_value:.2f}", _grade_color(report.return_quality.value), _png_label("risk_adjusted_return", lang)),
+        (_png_label("maxdd", lang), f"{mdd * 100:.0f}%", _CARD_TEXT, _png_label("historical_path", lang)),
+        (_png_label("calmar", lang), calmar_text, _CARD_TEXT, _png_label("risk_adjusted_return", lang)),
     ]
     for i, item in enumerate(metrics):
         metric_box([0.045 + i * (metric_w + gap), metric_y, metric_w, metric_h], *item)
@@ -1127,7 +1123,8 @@ def render_unified_png(report, returns: pd.Series, out_path: str, *,
                         color=_CARD_TEXT, lineheight=0.12)
             y -= 0.20
     if rc_reason:
-        add_wrapped(issues_ax, 0.055, y, t("random_na", lang) + " — " + unavailable_reason(rc_reason, lang),
+        detail = fixed_exposure_detail(report, lang) or (t("random_na", lang) + " — " + unavailable_reason(rc_reason, lang))
+        add_wrapped(issues_ax, 0.055, y, detail,
                     width=45 if lang == "en" else 22, max_lines=3 if co["issues"] else 4,
                     fontsize=9.5 if co["issues"] else 10.5, color=_CARD_AMBER, lineheight=0.10)
     elif not co["issues"]:
@@ -1337,7 +1334,7 @@ def render_free_pdf(report, returns: pd.Series, out_path: str, *,
         fig.text(0.065, 0.89, copy["title"], color=_CARD_TEXT, fontsize=25, fontweight="bold")
         fig.text(0.065, 0.858, copy["subtitle"], color=_CARD_MUTED, fontsize=10)
         score_ax = panel(fig, [0.065, 0.64, 0.87, 0.17])
-        score_ax.text(0.04, 0.77, copy["score"], color=_CARD_MUTED, fontsize=9, fontweight="bold")
+        score_ax.text(0.04, 0.77, t("historical_path_score", lang), color=_CARD_MUTED, fontsize=9, fontweight="bold")
         score_ax.text(0.04, 0.18, f"{report.display:.1f}", color=status_color, fontsize=48, fontweight="bold")
         score_ax.text(0.23, 0.25, "/ 100", color=_CARD_MUTED, fontsize=13)
         score_ax.text(0.38, 0.70, _png_grade(report.grade, lang),
@@ -1353,7 +1350,7 @@ def render_free_pdf(report, returns: pd.Series, out_path: str, *,
         pillars_ax.text(0.04, 0.88, copy["why"], color=_CARD_TEXT, fontsize=12, fontweight="bold")
         rows = [
             (t("return_quality", lang), report.return_quality.value, _grade_color(report.return_quality.value)),
-            (t("path_risk", lang), overfit_risk_score(report.credibility.value), _risk_color(overfit_risk_score(report.credibility.value))),
+            (t("path_risk", lang), report.path_risk, _risk_color(report.path_risk)),
             (t("drawdown_control", lang), report.risk.value, _grade_color(report.risk.value)),
         ]
         if report.edge is not None:
@@ -1442,7 +1439,16 @@ def render_free_pdf(report, returns: pd.Series, out_path: str, *,
         fig.text(0.065, 0.89, copy["findings"], color=_CARD_TEXT, fontsize=22, fontweight="bold")
         findings_ax = panel(fig, [0.065, 0.52, 0.87, 0.31])
         rc_reason = report.meta.get("random_control_unavailable_reason")
-        if rc_reason and not issues:
+        if report.lights.get("static_reference") == "not_beaten" and not issues:
+            findings_ax.text(0.045, 0.82, t("comparison.order", lang), color=_CARD_MUTED, fontsize=10, va="top")
+            pair = report.edge.raw
+            for y, label, strategy, hold in (
+                (0.59, metric_names[0], pair["strat_cagr"], pair["bnh_cagr"]),
+                (0.35, metric_names[4], pair["strat_mdd"], pair["bnh_mdd"]),
+            ):
+                findings_ax.text(0.045, y, label, color=_CARD_MUTED, fontsize=10)
+                findings_ax.text(0.47, y, f"{strategy:.2%}   /   {hold:.2%}", color=_CARD_TEXT, fontsize=12)
+        elif rc_reason and not issues:
             detail = t("random_na", lang) + " — " + unavailable_reason(rc_reason, lang)
             findings_ax.text(0.045, 0.82, wrap_render_text(findings_ax, detail, max_width=0.9,
                              fontsize=11, max_lines=5), color=_CARD_AMBER, fontsize=11, va="top")

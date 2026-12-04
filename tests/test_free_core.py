@@ -487,7 +487,7 @@ def test_chrome_release_metadata_and_share_copy_cover_all_locales():
     popup_html = (ROOT / "chrome-extension" / "popup.html").read_text()
     popup = (ROOT / "chrome-extension" / "popup.js").read_text()
 
-    assert manifest["version"] == "1.4.1"
+    assert manifest["version"] == "1.4.2"
     assert 'id="app-version"' in popup_html
     assert 'id="app-version" class="version"></span>' in popup_html
     assert "const SHARE_COPY = {" in popup
@@ -728,7 +728,8 @@ def test_overfit_risk_display_inverts_positive_credibility_score():
 def test_report_json_exposes_the_same_overfit_risk_as_the_scorecard():
     r, meta = load_returns(ROOT / "examples" / "strategy_alpha.csv")
     report = score_unified(r, "crypto", meta=meta)
-    assert report.to_dict()["overfit_risk"] == round(100 - report.credibility.value, 1)
+    expected = round(100 - report.credibility.raw["unscaled_value"], 1)
+    assert report.path_risk == report.to_dict()["path_risk"] == report.to_dict()["overfit_risk"] == expected
 
 
 def test_coerce_numeric_series_is_public():

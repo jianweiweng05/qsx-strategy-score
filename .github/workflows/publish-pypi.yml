@@ -6,7 +6,7 @@ on:
       tag:
         description: Stable release tag to publish
         required: true
-        default: v0.4.1
+        default: v0.4.2
         type: string
 
 permissions:

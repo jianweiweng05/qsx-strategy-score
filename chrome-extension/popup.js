@@ -806,7 +806,7 @@ function normalizeScorePayload(payload, lang) {
     ...report,
     pillars,
     triage: payload.triage,
-    headline_local: report.headline_local || report.meta?.headline_local || (lang === 'zh' ? (report.meta?.headline_zh || report.headline) : report.headline),
+    headline_local: (report.meta?.descriptive_only && payload.triage?.dependency_lite?.reason) || report.headline_local || report.meta?.headline_local || (lang === 'zh' ? (report.meta?.headline_zh || report.headline) : report.headline),
     meta: { ...(report.meta || {}), resolved_asset: payload.resolved_asset || null,
       benchmark_source: report.meta?.benchmark_source || (payload.benchmark ? (payload.resolved_asset ? 'bundled_asset' : 'custom_file') : null) },
   };
@@ -814,9 +814,12 @@ function normalizeScorePayload(payload, lang) {
 
 function renderResult(data) {
   const display = data.display ?? data.overall;
-  document.getElementById('score-number').textContent = Number.isFinite(display) ? Number(display).toFixed(1) : 'N/A';
+  const tradeOnly = data.meta?.descriptive_only;
+  document.getElementById('score-number').textContent = tradeOnly
+    ? String(data.meta.trade_summary?.n_trades ?? '—')
+    : Number.isFinite(display) ? Number(display).toFixed(1) : 'N/A';
   const grade = data.grade || data.tier || data.judgement || '--';
-  document.getElementById('score-grade').textContent = data.meta?.descriptive_only ? 'N/A' : localizedGrade(grade);
+  document.getElementById('score-grade').textContent = tradeOnly ? QSXApi.copy(langInput.value).trades : localizedGrade(grade);
   document.getElementById('score-headline').textContent = data.headline_local || data.headline || '';
 
   const pillars = Object.entries(data.pillars || {});
@@ -840,7 +843,7 @@ function renderResult(data) {
   const years = meta.span_years ? `${Number(meta.span_years).toFixed(2)} ${copy.years}` : '';
   const edge = data.meta?.comparison_labels?.[langInput.value] || (data.lights?.edge ? localizedEdge(data.lights.edge) : '');
   document.getElementById('meta-line').textContent = meta.descriptive_only
-    ? [`${meta.trade_summary?.n_trades ?? meta.n ?? ''} ${QSXApi.copy(langInput.value).trades}`, `core ${meta.core_version || 'unknown'}`].join(' · ')
+    ? `core ${meta.core_version || 'unknown'}`
     : [asset, source, bars, years, edge, `core ${meta.core_version || 'unknown'}`, searchNote(meta, langInput.value), QSXApi.copy(langInput.value).proxyNote].filter(Boolean).join(' · ');
 
   const flags = Array.isArray(data.flags) ? data.flags : [];
@@ -940,7 +943,7 @@ function renderDiagnosticBody(data, copy) {
       ${detailMetric(labels.winRate, fmtPct(trade.win_rate == null ? null : trade.win_rate * 100))}
       ${detailMetric(labels.meanTrade, fmtPct(trade.mean_return == null ? null : trade.mean_return * 100))}
       ${detailMetric(labels.medianTrade, fmtPct(trade.median_return == null ? null : trade.median_return * 100))}
-      </div>${renderRiskEvidence(diagnostics.risk_tags || [], triage, copy)}</section>`;
+      </div></section>`;
   }
 
   return `

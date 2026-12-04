@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pandas as pd
 import streamlit as st
 
+from qsx_strategy_score.scoring import fixed_exposure_detail
+from qsx_strategy_score.coaching import follow_up
 from qsx_strategy_score import build_triage_diagnostics, load_returns, score_unified, coaching
 from qsx_strategy_score import assets as asset_lib
 from qsx_strategy_score.asset_library import detect_asset, asset_close
@@ -825,16 +827,6 @@ def local_issue(issue: dict, lang: str) -> tuple[str, str]:
     return issue.get("problem") or "", issue.get("direction") or ""
 
 
-def local_encouragement(report, co: dict, lang: str) -> str:
-    if lang == "zh":
-        return co.get("encouragement_zh") or co.get("encouragement") or ""
-    if report.judgement == "FLAGGED":
-        return tr("coaching_flagged", lang)
-    if report.judgement == "CAUTION" or report.lights.get("edge") in {"hold_only", "marginal", "luck_unclear", "random_fail"}:
-        return tr("coaching_caution", lang)
-    return tr("coaching_ok", lang)
-
-
 def sample_text(report, lang: str) -> str:
     n = report.meta.get("n")
     unit = report.meta.get("sample_unit", "bars")
@@ -968,7 +960,8 @@ def risk_tags(report, triage: dict, meta: dict, co: dict, lang: str) -> list[dic
     issues = {i.get("code") for i in co.get("issues", []) if i.get("code")}
     drawdown = _risk_level(report.risk.value, high_below=55, medium_below=72)
     stability = _risk_level(report.return_quality.value, high_below=55, medium_below=72)
-    overfit = _risk_level(report.credibility.value, high_below=55, medium_below=72)
+    path_risk = report.path_risk
+    overfit = "medium" if path_risk is None else ("high" if path_risk > 60 else "medium" if path_risk > 30 else "low")
     if {"TOO_GOOD_TO_BE_TRUE", "OOS_NEGATIVE_RETURN"} & (flags | issues):
         overfit = "high"
     elif {"OVERFIT_SUSPECT_HOLDOUT", "LOW_EFFECTIVE_SAMPLE"} & (flags | issues):
@@ -1662,7 +1655,7 @@ def main() -> None:
         report = score_unified(r, meta=meta, n_trials=trial_count or None)
         triage = build_triage_diagnostics(r, report, meta=meta, lang=lang).to_dict()
         lines = descriptive_lines(report, lang, triage)
-        st.subheader(lines[0] + " · N/A")
+        st.subheader(lines[0])
         st.info(lines[1])
         for line in lines[2:]:
             st.write(line)
@@ -1720,7 +1713,8 @@ def main() -> None:
     st.caption(method_note(report, lang))
     st.caption("QSX core " + report.meta["core_version"])
     if report.meta.get("random_control_unavailable_reason"):
-        st.info(t("random_na", lang) + " — " + unavailable_reason(report.meta["random_control_unavailable_reason"], lang))
+        detail = fixed_exposure_detail(report, lang)
+        st.info(detail or (t("random_na", lang) + " — " + unavailable_reason(report.meta["random_control_unavailable_reason"], lang)))
     st.caption(t("proxy_scope", lang))
     co = coaching(report)
     triage = build_triage_diagnostics(r, report, meta=meta, benchmark=bench_cmp, lang=lang).to_dict()
@@ -1906,7 +1900,7 @@ def main() -> None:
         <div class="qsx-result-card">
           <div class="qsx-section-title">{ft("main_problems", lang)}</div>
           {problem_list_markup(co, lang)}
-          <p class="qsx-muted" style="margin-top:14px;">{escape(local_encouragement(report, co, lang))}</p>
+          <p class="qsx-muted" style="margin-top:14px;">{escape(follow_up(report, lang))}</p>
         </div>
         """,
         unsafe_allow_html=True,

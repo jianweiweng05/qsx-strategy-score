@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "QSX Strategy Score",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Screen account returns and equity; describe closed trades. Path risk, benchmark evidence, and shareable diagnostics.",
   "permissions": [
     "storage"

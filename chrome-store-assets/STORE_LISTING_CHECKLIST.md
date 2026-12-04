@@ -5,7 +5,7 @@
 Upload:
 
 ```text
-dist/qsx-strategy-score-chrome-v1.4.1.zip
+dist/qsx-strategy-score-chrome-v1.4.2.zip
 ```
 
 ## Product Details
@@ -248,3 +248,8 @@ Not required. No login is needed.
 The selected strategy file is sent to `/api/score/preflight` first. Passing files
 are sent to `/api/score` with any selected benchmark. The existing permissions
 cover storage, the official QSX website and TradingView.
+
+
+## Version 1.4.2 update notes
+
+Closed-trade results now show the number of trades and their profit concentration first. Account ratings and drawdown require an actual account return or equity series. Both the popup and the TradingView panel use the same hosted scorer. Requested permissions are unchanged.

@@ -10,19 +10,21 @@ Screen a trading backtest for free. See how much it fell from its peak, how its 
 
 No account or installation is required on the website. Local scoring keeps strategy files on your computer.
 
-## How can a backtest score 80 and still fall 64%?
+## BTC MA200 vs holding BTC · 均线策略与持有的实测对照
 
 <!-- demo:start -->
-**79.6/100 · PROVISIONAL · v0.4.1**
+**Lower return and smaller drawdown than holding. Fixed exposure matched or beat the strategy on Calmar. Random timing was not tested.**
 
-Lower return and smaller drawdown than holding. Random timing: N/A.
-
-**为什么评分接近 80，历史上却跌过 64%？** 收益低于持有，回撤更小。随机择时未能检验。 分数概括整段历史，最大回撤记录从高点到低点的跌幅。
+收益低于持有，回撤更小。策略的收益回撤比未超过固定敞口组合。随机择时未检验。
 
 | Historical comparison / 历史对照 | Strategy / 策略 | Holding BTC / 持有 BTC |
 | --- | ---: | ---: |
 | Annualized return / 年化收益 | 23.47% | 34.74% |
 | Maximum drawdown / 最大回撤 | -64.09% | -83.19% |
+
+Strategy Calmar / 策略收益回撤比 **0.366** · fixed-exposure Calmar / 固定敞口组合 **0.412**.
+
+Historical path score / 历史路径分 **79.6/100 · PROVISIONAL** · v0.4.2.
 
 2017-08-17 – 2026-06-26 · 3,236 daily returns.
 <!-- demo:end -->
@@ -36,7 +38,7 @@ With Python 3.9–3.12, run the following in a terminal on macOS or Linux. The f
 ```bash
 python3 -m venv .qsx-venv
 source .qsx-venv/bin/activate
-python -m pip install qsx-score-free==0.4.1
+python -m pip install qsx-score-free==0.4.2
 qsx-score --demo --lang zh
 ```
 
@@ -53,11 +55,11 @@ qsx-score my_strategy.csv --benchmark my_prices.csv --json result.json
 For PNG and PDF exports, install the drawing extra. JSON is included in the basic installation.
 
 ```bash
-python -m pip install "qsx-score-free[card]==0.4.1"
+python -m pip install "qsx-score-free[card]==0.4.2"
 qsx-score --demo --lang zh --out card.png --pdf report.pdf
 ```
 
-Excel input requires the `excel` extra. To run the optional Streamlit app, clone the repository, install `python -m pip install -e ".[app,excel]"` and run `streamlit run app/streamlit_app.py`. The [tagged source archive](https://github.com/jianweiweng05/qsx-strategy-score/archive/refs/tags/v0.4.1.tar.gz) is an alternative installation source.
+Excel input requires the `excel` extra. To run the optional Streamlit app, clone the repository, install `python -m pip install -e ".[app,excel]"` and run `streamlit run app/streamlit_app.py`. The [tagged source archive](https://github.com/jianweiweng05/qsx-strategy-score/archive/refs/tags/v0.4.2.tar.gz) is an alternative installation source.
 
 ## Which files work?
 

@@ -66,3 +66,16 @@ Before accessing blind labels, lock the release tag/commit, rule ID, library ver
 For the 50-strategy pilot, assign independent reviewers' labels before scoring, split by strategy family/source to avoid near-duplicate variants, and prohibit threshold tuning against these labels. Register exclusions and missing-data handling before inspecting scores; report N/A coverage separately from accepted-input results. Report the confusion table, case counts and uncertainty, not a population accuracy claim. If rules are changed after viewing the pilot, that corpus becomes development evidence and the next blind evaluation needs fresh families. Neither 30 nor 50 observations automatically changes `VALIDATED=False`.
 
 In v0.4.1 an equal or dominated holding comparison cannot qualify as a benchmark win. Mixed return/drawdown outcomes name both directions. See the [input and comparison contract](input-comparison-contract.md) for the separate timing status and the corrected trade-concentration labels.
+
+## v0.4.2 diagnostic migration
+
+The public grade curve was historically applied to credibility before computing path risk. That placed a floor of 40 on credibility and a ceiling of 60 on the inverted risk number. The diagnostic now uses credibility before this curve and after integrity penalties. It is an index, not a calibrated failure probability. Account overall scores, evidence grades, and the calibration flag retain their existing definitions.
+
+| Reproducible crypto case | Historical score and grade in both versions | Path risk 0.4.1 | Path risk 0.4.2 |
+| --- | --- | ---: | ---: |
+| Bundled BTC MA200 with matching BTC close | 79.6 PROVISIONAL | 6.8 | 20.6 |
+| strategy_alpha.csv without a benchmark | 87.3 PROVISIONAL | 1.2 | 4.6 |
+| sample_flagged.csv without a benchmark | 59.0 FLAGGED | 44.0 | 72.0 |
+| Closed trades with no winners | No account score | N/A | N/A |
+
+The trading-period input files, profiles and benchmark choices must match for comparisons between releases. Changing the overall display curve or adding a new cap requires its own calibration and migration evidence.

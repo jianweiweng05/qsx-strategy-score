@@ -24,14 +24,15 @@ def main():
     meta = result["meta"]
     raw = result["pillars"]["Edge vs hold/random"]["raw"]
     body = (
-        f"**{result['display']:.1f}/100 · {result['grade']} · v{meta['core_version']}**\n\n"
-        f"{result['headline']}\n\n"
-        f"**为什么评分接近 80，历史上却跌过 64%？** {meta['headline_zh']} "
-        "分数概括整段历史，最大回撤记录从高点到低点的跌幅。\n\n"
+        f"**{result['headline']}**\n\n"
+        f"{meta['headline_zh']}\n\n"
         "| Historical comparison / 历史对照 | Strategy / 策略 | Holding BTC / 持有 BTC |\n"
         "| --- | ---: | ---: |\n"
         f"| Annualized return / 年化收益 | {raw['strat_cagr']:.2%} | {raw['bnh_cagr']:.2%} |\n"
         f"| Maximum drawdown / 最大回撤 | {raw['strat_mdd']:.2%} | {raw['bnh_mdd']:.2%} |\n\n"
+        f"Strategy Calmar / 策略收益回撤比 **{meta['random_control']['strat_calmar']:.3f}** · "
+        f"fixed-exposure Calmar / 固定敞口组合 **{meta['random_control']['static_calmar']:.3f}**.\n\n"
+        f"Historical path score / 历史路径分 **{result['display']:.1f}/100 · {result['grade']}** · v{meta['core_version']}.\n\n"
         f"{meta['start'][:10]} – {meta['end'][:10]} · {meta['n']:,} daily returns."
     )
     path = ROOT / "README.md"

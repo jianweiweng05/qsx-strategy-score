@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import List
 
+from .i18n import t
+
 # flag code -> {"problem": {en, zh}, "direction": {en, zh}}
 ISSUE_ADVICE = {
     "ACCOUNT_PATH_REQUIRED": {
@@ -165,32 +167,11 @@ CTA = {
     "zh": "想要专业诊断——真实逐笔盯市回撤、成本/滑点敏感性、样本外稳健性检验和前向存活概率？→ quantscopex.com/report",
 }
 
-ENCOURAGEMENT = {
-    "FLAGGED": {
-        "en": "Clean up the backtest methodology, rule out the artifacts, and run it again — "
-              "we'll be here. \U0001F4AA",
-        "zh": "把回测方法理干净、排除假象，再跑一遍——我们都在。\U0001F4AA"},
-    "CAUTION": {
-        "en": "Don't be discouraged — most strategies don't clear these gates on the first "
-              "try. Iterate on the directions above and keep going. \U0001F4AA",
-        "zh": "别灰心——大多数策略第一次都过不了这些关。照上面的方向迭代，继续干。\U0001F4AA"},
-    "OK": {
-        "en": "Solid foundation — keep refining and aim for a higher grade next time. \U0001F4AA",
-        "zh": "底子不错——继续打磨，下次冲更高的评级。\U0001F4AA"},
-    # judgement stays "OK" even when a soft flag (weak/luck-unclear edge, overfit
-    # suspicion, thin sample) is present — congratulating "Solid foundation" there
-    # contradicts the same card's headline, so use a tempered line instead.
-    "OK_SOFT": {
-        "en": "Promising, but not proven yet — firm up the edge and the sample, then re-score. \U0001F4AA",
-        "zh": "有潜力，但还没被证明——把优势和样本做扎实，再来评一次。\U0001F4AA"},
-}
-
-# soft / edge-weak flag codes that keep judgement "OK" but mean the edge or sample is
-# not yet proven (so the card must not say "Solid foundation").
-_SOFT_EDGE = frozenset({
-    "RANDOM_CONTROL_WEAK_EDGE", "EDGE_HARD_TO_DISTINGUISH_FROM_LUCK", "DSR_OVERFIT_RISK",
-    "OVERFIT_SUSPECT_HOLDOUT", "SHORT_TRACK_RECORD", "LOW_EFFECTIVE_SAMPLE",
-})
+def follow_up(report, lang="en") -> str:
+    if getattr(report, "meta", {}).get("descriptive_only"):
+        return t("account_path_required", lang)
+    key = {"FLAGGED": "flagged", "CAUTION": "caution"}.get(report.judgement, "ok")
+    return t("encouragement." + key, lang)
 
 
 def coaching(report) -> dict:
@@ -213,12 +194,10 @@ def coaching(report) -> dict:
             "direction": adv["direction"]["en"], "direction_zh": adv["direction"]["zh"],
         })
     judgement = report.judgement
-    key = "OK_SOFT" if (judgement == "OK" and any(c in _SOFT_EDGE for c in codes)) else judgement
-    enc = ENCOURAGEMENT.get(key, ENCOURAGEMENT["OK"])
     return dict(
         grade=report.grade,
         judgement=judgement,
         issues=issues,
         cta=CTA["en"], cta_zh=CTA["zh"],
-        encouragement=enc["en"], encouragement_zh=enc["zh"],
+        encouragement=follow_up(report, "en"), encouragement_zh=follow_up(report, "zh"),
     )

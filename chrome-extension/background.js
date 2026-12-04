@@ -41,7 +41,7 @@ async function scoreRequest(message) {
   if (!preflight.ready) {
     const blocker = preflight.issues?.find(issue => issue.severity === 'blocker');
     throw new Error(blocker?.code === 'ambiguous_return_units' ? QSXApi.copy(lang).mixedUnits
-      : blocker?.message || QSXApi.copy(lang).blocked);
+      : blocker?.guidance || blocker?.message || QSXApi.copy(lang).blocked);
   }
   const scoreForm = new FormData();
   scoreForm.append('file', file, message.file.name);

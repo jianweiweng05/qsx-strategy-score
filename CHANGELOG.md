@@ -2,6 +2,13 @@
 
 All notable user-visible changes are recorded here. Before `v1.0`, scoring-policy changes may alter the displayed grade for the same input.
 
+## v0.4.2 — 2026-12-04
+
+- Show the result of a measured fixed-exposure comparison separately from an unrun random-timing test. The bundled BTC MA200 example leads with observed return and drawdown, including both comparison values.
+- Raw drawdown and Calmar use neutral numerals on share cards. Path risk and its legacy JSON alias now use the underlying credibility diagnostic after integrity adjustments, before its public grade curve. This makes the full risk range available. Overall scores, medal rules and the external calibration status are unchanged.
+- Lead closed-trade results with observed trade statistics and the share of positive percentage returns attributable to the three largest winners. Account-level scoring still requires actual returns or NAV.
+- Return categorical upload errors from the same parser used to score a file. This lets clients give specific repairs without logging file content or error text.
+
 ## v0.4.1 — 2026-12-03
 
 - Parse explicit percent returns on each row. Bare zero and zero percent are equivalent. Mixed unmarked nonzero values need an explicit unit. Calendar dates in YYYYMMDD format are validated before Unix timestamp inference.
