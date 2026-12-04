@@ -46,16 +46,20 @@ def test_measured_static_failure_is_distinct_from_missing_and_from_failed_random
 def test_raw_drawdown_has_neutral_color_in_rendered_card(tmp_path, monkeypatch, name, value):
     axes = pytest.importorskip("matplotlib.axes").Axes
     captured = []
+    labels = []
     original = axes.text
 
     def capture(self, x, y, text, *args, **kwargs):
+        labels.append(text)
         if text == value:
             captured.append(kwargs.get("color"))
         return original(self, x, y, text, *args, **kwargs)
 
     monkeypatch.setattr(axes, "text", capture)
     returns, meta = load_returns(ROOT / "examples" / name)
-    render_unified_png(score_unified(returns, "crypto", meta=meta), returns, str(tmp_path / "card.png"))
+    report = score_unified(returns, "crypto", meta=meta)
+    render_unified_png(report, returns, str(tmp_path / "card.png"))
+    assert f"{report.display:.1f}" in labels
     assert captured == [_CARD_TEXT]
 
 

@@ -1011,9 +1011,9 @@ def render_unified_png(report, returns: pd.Series, out_path: str, *,
     score_ax = axis_box([0.045, 0.63, 0.205, 0.205], face="#111820", edge="#2a3647")
     score_ax.text(0.09, 0.82, t("historical_path_score", lang), fontsize=10.5, color=_CARD_MUTED,
                   fontweight="bold", va="top")
-    score_ax.text(0.09, 0.47, f"{report.display:.0f}", fontsize=54,
+    score_ax.text(0.09, 0.47, f"{report.display:.1f}", fontsize=42,
                   fontweight="bold", color=accent, va="center", family="monospace")
-    score_ax.text(0.46, 0.34, "/100", fontsize=18, color=_CARD_MUTED, va="center")
+    score_ax.text(0.92, 0.38, "/100", fontsize=15, color=_CARD_MUTED, ha="right", va="center")
     score_ax.add_patch(FancyBboxPatch(
         (0.09, 0.08), 0.72, 0.18, transform=score_ax.transAxes,
         boxstyle="round,pad=0.012,rounding_size=0.045",
