@@ -31,6 +31,10 @@ Historical path score / 历史路径分 **79.6/100 · PROVISIONAL** · v0.4.2.
 
 The public BTC MA200 example uses daily strategy returns and a frozen BTC/USDT spot closing-price series from Binance. The annualized returns and drawdowns above refer to the common comparison window. Search trials are unknown. [Strategy CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-ma200-returns.csv) · [Benchmark CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-close.csv) · [File checksums](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/docs/input-comparison-contract.md#reproduction)
 
+**Next check:** Would holding less BTC have reduced drawdown just as much? [Compare a fixed allocation in the free QSX Crypto Risk Planner](https://jianweiweng05.github.io/qsx-crypto-risk-planner/?via=score#replay).
+
+看完评分，想知道「少持一点 BTC，回撤能少多少」？[用免费仓位风控工具试算](https://jianweiweng05.github.io/qsx-crypto-risk-planner/zh.html?via=score#replay)。
+
 ## Run locally
 
 With Python 3.9–3.12, run the following in a terminal on macOS or Linux. The first two commands create and activate a local environment.
