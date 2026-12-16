@@ -10,6 +10,10 @@ Screen a trading backtest for free. See how much it fell from its peak, how its 
 
 No account or installation is required on the website. Local scoring keeps strategy files on your computer.
 
+Questions, bugs, or ideas? [GitHub Issues](https://github.com/jianweiweng05/qsx-strategy-score/issues) · [Contributing guide](CONTRIBUTING.md)
+
+使用问题、报错或建议请到 [GitHub Issues](https://github.com/jianweiweng05/qsx-strategy-score/issues) · [贡献指南](CONTRIBUTING.md)
+
 ## BTC MA200 vs holding BTC · 均线策略与持有的实测对照
 
 <!-- demo:start -->
