@@ -35,9 +35,9 @@ Historical path score / 历史路径分 **79.6/100 · PROVISIONAL** · v0.4.2.
 
 The public BTC MA200 example uses daily strategy returns and a frozen BTC/USDT spot closing-price series from Binance. The annualized returns and drawdowns above refer to the common comparison window. Search trials are unknown. [Strategy CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-ma200-returns.csv) · [Benchmark CSV](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/qsx_strategy_score/data/btc-close.csv) · [File checksums](https://github.com/jianweiweng05/qsx-strategy-score/blob/main/docs/input-comparison-contract.md#reproduction)
 
-**Next check:** Would holding less BTC have reduced drawdown just as much? [Compare a fixed allocation in the free QSX Crypto Risk Planner](https://jianweiweng05.github.io/qsx-crypto-risk-planner/?via=score#replay).
+[Try the BTC calculator in QSX Crypto Risk Planner](https://jianweiweng05.github.io/qsx-crypto-risk-planner/?via=score#calculator). It opens a synthetic example. Import your own daily closing prices to test your data. The example uses a different period and rule from the score above.
 
-看完评分，想知道「少持一点 BTC，回撤能少多少」？[用免费仓位风控工具试算](https://jianweiweng05.github.io/qsx-crypto-risk-planner/zh.html?via=score#replay)。
+[直接打开 BTC 仓位试算](https://jianweiweng05.github.io/qsx-crypto-risk-planner/zh.html?via=score#calculator)。默认使用合成示例，也可导入自己的日收盘价 CSV。这里的规则和数据区间与上面的评分案例不同。
 
 ## Run locally
 
