@@ -1,0 +1,18 @@
+name: Feature request / 功能建议
+description: Suggest an improvement to the free strategy screener
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve? / 希望解决什么问题？
+      description: Describe the workflow and current limitation, without private strategy data.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested improvement / 改进建议
+      description: What would a useful result or workflow look like?
+    validations:
+      required: true

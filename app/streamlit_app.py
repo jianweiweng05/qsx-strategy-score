@@ -27,6 +27,7 @@ from qsx_strategy_score.i18n import unavailable_reason, SUPPORTED_LANGS, t
 from qsx_strategy_score.io import load_prices
 from qsx_strategy_score.metrics import benchmark_compare, calmar, cagr, equity_curve, max_drawdown, monte_carlo, sharpe, sortino
 from qsx_strategy_score.overlay_client import OverlayPreviewError, run_overlay_preview
+from qsx_strategy_score.profiles import PROFILE_NAMES
 from qsx_strategy_score.report import _localized_headline, render_free_pdf, render_unified_png, descriptive_lines, method_note
 
 
@@ -47,6 +48,11 @@ LANG_LABELS = {
 
 COPY = {
     "en": {
+        "risk_profile": "Asset-class risk profile",
+        "risk_profile_auto": "Auto (asset or other)",
+        "risk_profile_help": "Controls risk tolerances, not the market-price benchmark. Use the same profile when comparing scores. Uploaded benchmarks use other in Auto.",
+        "risk_profile_used": "Risk profile",
+        "planner_link": "Explore crypto position sizing with the free Risk Planner →",
         "nav_score": "Scorecard",
         "eyebrow": "Free strategy scorecard",
         "title": "Is your backtest real?",
@@ -137,6 +143,11 @@ COPY = {
         "coaching_flagged": "Clean up the backtest methodology, rule out artifacts, and run it again.",
     },
     "zh": {
+        "risk_profile": "资产风险口径",
+        "risk_profile_auto": "自动（标的或 other）",
+        "risk_profile_help": "影响风险容忍度，而非对照行情。比较评分时请保持口径一致。自动模式下，自定义基准使用 other。",
+        "risk_profile_used": "风险口径",
+        "planner_link": "用免费仓位试算探索加密资产仓位管理 →",
         "nav_score": "评分器",
         "eyebrow": "免费策略评分器",
         "title": "你的回测是真的吗？",
@@ -227,6 +238,11 @@ COPY = {
         "coaching_flagged": "先把回测方法理干净、排除假象，再跑一遍。",
     },
     "ja": {
+        "risk_profile": "資産リスクプロファイル",
+        "risk_profile_auto": "自動（資産または other）",
+        "risk_profile_help": "市場ベンチマークではなく、リスク許容度を設定します。比較時は同じ設定を使用してください。自動設定で独自のベンチマークを使う場合は other になります。",
+        "risk_profile_used": "リスクプロファイル",
+        "planner_link": "無料ツールで暗号資産のポジション配分を試す →",
         "nav_score": "スコア",
         "eyebrow": "無料ストラテジー・スコアカード",
         "title": "そのバックテストは本物ですか？",
@@ -317,6 +333,11 @@ COPY = {
         "coaching_flagged": "バックテスト手法を確認し、再実行してください。",
     },
     "ko": {
+        "risk_profile": "자산 위험 프로필",
+        "risk_profile_auto": "자동 (자산 또는 other)",
+        "risk_profile_help": "시장 벤치마크가 아니라 위험 허용도를 설정합니다. 점수를 비교할 때 같은 프로필을 사용하세요. 자동에서 직접 업로드한 벤치마크는 other를 사용합니다.",
+        "risk_profile_used": "위험 프로필",
+        "planner_link": "무료 도구로 암호자산 포지션 비중 살펴보기 →",
         "nav_score": "스코어러",
         "eyebrow": "무료 전략 스코어카드",
         "title": "이 백테스트는 진짜인가요?",
@@ -407,6 +428,11 @@ COPY = {
         "coaching_flagged": "백테스트 방법을 정리하고 다시 실행하세요.",
     },
     "es": {
+        "risk_profile": "Perfil de riesgo del activo",
+        "risk_profile_auto": "Auto (activo u other)",
+        "risk_profile_help": "Controla la tolerancia al riesgo, no el índice de referencia. Compare puntuaciones con el mismo perfil. Un benchmark cargado usa other en Auto.",
+        "risk_profile_used": "Perfil de riesgo",
+        "planner_link": "Explorar el tamaño de posiciones cripto con la herramienta gratuita →",
         "nav_score": "Evaluador",
         "eyebrow": "Tarjeta de puntuación gratuita",
         "title": "¿Tu prueba retrospectiva es real?",
@@ -497,6 +523,11 @@ COPY = {
         "coaching_flagged": "Limpia la metodología del backtest y vuelve a correrlo.",
     },
     "pt-BR": {
+        "risk_profile": "Perfil de risco do ativo",
+        "risk_profile_auto": "Auto (ativo ou other)",
+        "risk_profile_help": "Controla a tolerância ao risco, não o benchmark. Use o mesmo perfil ao comparar pontuações. No modo Auto, um benchmark enviado usa other.",
+        "risk_profile_used": "Perfil de risco",
+        "planner_link": "Explorar alocação de cripto com a ferramenta gratuita →",
         "nav_score": "Avaliador",
         "eyebrow": "Cartão de pontuação gratuito",
         "title": "Seu teste retrospectivo é real?",
@@ -1611,6 +1642,13 @@ def main() -> None:
         )
 
     trial_count = st.number_input(t("search_trials_input", lang), min_value=0, value=0, step=1)
+    profile_choice = st.selectbox(
+        tr("risk_profile", lang),
+        ["auto", *PROFILE_NAMES],
+        format_func=lambda value: tr("risk_profile_auto", lang) if value == "auto" else value,
+        help=tr("risk_profile_help", lang),
+        key="risk_profile_choice",
+    )
 
     if not upload_size_ok(up, lang) or not upload_size_ok(bench_up, lang):
         return
@@ -1709,7 +1747,10 @@ def main() -> None:
             if bench_cmp is None:
                 st.warning(tr("asset_overlap_warn", lang))
 
+    if profile_choice != "auto":
+        resolved_profile = profile_choice
     report = score_unified(r, resolved_profile, meta=meta, benchmark=bench_cmp, n_trials=trial_count or None)
+    st.caption(f"{tr('risk_profile_used', lang)}: {report.meta['profile']} · {tr('risk_profile_help', lang)}")
     st.caption(method_note(report, lang))
     st.caption("QSX core " + report.meta["core_version"])
     if report.meta.get("random_control_unavailable_reason"):
@@ -1932,6 +1973,12 @@ def main() -> None:
         if (next_step.get("secondary_action") or {}).get("id") == "open_overlay":
             render_overlay_preview(r, lang, upload=up, meta=meta, intro=False,
                                    button_label=(next_step["secondary_action"]).get("label"))
+
+    if resolved_profile in ("crypto", "altcoin"):
+        planner_url = "https://jianweiweng05.github.io/qsx-crypto-risk-planner/"
+        if lang == "zh":
+            planner_url += "zh.html"
+        st.markdown(f"[{tr('planner_link', lang)}]({planner_url}?via=score#calculator)")
 
     with st.expander(tr("raw", lang)):
         raw = report.to_dict()

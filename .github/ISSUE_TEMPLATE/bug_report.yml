@@ -1,0 +1,31 @@
+name: Bug report / 问题反馈
+description: Report an installation, import, or scoring issue
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Please use a public or synthetic example. Never upload private strategy files, exchange credentials, or account records.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Include the exact command or the web/extension page, selected profile and input format.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result / 预期与实际结果
+      description: Include an error code or sanitized message if available.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: QSX version, Python and OS / 版本及环境
+      placeholder: "e.g. 0.4.2, Python 3.12, macOS"
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal public or synthetic example / 最小公开或合成样例
+      description: Optional CSV snippet with no private information.
