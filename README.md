@@ -14,6 +14,14 @@ Screen a trading backtest for free. See how much it fell from its peak, how its 
 
 No account or installation is required on the website. Local scoring keeps strategy files on your computer.
 
+> **Feedback / 意见与建议**
+>
+> Have an idea to improve the scoring method, features, results, or experience? [💡 Submit a suggestion / 提交优化建议](https://github.com/jianweiweng05/qsx-strategy-score/issues/new?template=feature_request.yml) · [Report a bug / 问题反馈](https://github.com/jianweiweng05/qsx-strategy-score/issues/new?template=bug_report.yml).
+>
+> GitHub sign-in required; posts are public. Please do not include private strategy files, account records or credentials.
+>
+> 欢迎提出合理的评分方法、功能、结果呈现和使用体验建议；点击即打开填写表单。需登录 GitHub，提交内容公开，请勿填写私有策略、实盘账户信息或密钥。
+
 [![Actual QSX v0.4.2 BTC MA200 scorecard: 79.6, provisional; lower drawdown but no proven timing edge](assets/readme/btc-ma200-v042.png)](https://www.quantscopex.com/score?sample=btc-ma200&utm_source=github&utm_medium=readme&utm_content=hero_scorecard)
 
 Actual local CLI PNG export, using the bundled historical BTC sample. Not a live account or a forecast.

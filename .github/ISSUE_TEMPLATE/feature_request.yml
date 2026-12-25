@@ -1,18 +1,28 @@
-name: Feature request / 功能建议
-description: Suggest an improvement to the free strategy screener
-title: "[Feature]: "
+name: Feedback / 意见与建议
+description: Share a practical idea to improve scoring, features, results, or the user experience
+title: "[Suggestion]: "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve the free QSX Strategy Score! This suggestion is a public GitHub issue; do not include private strategy files, account information, credentials or API keys.
+        感谢您参与完善免费评分器！建议会公开显示，请勿包含私有策略、实盘账户信息、密码或 API 密钥。
   - type: textarea
     id: problem
     attributes:
       label: What problem are you trying to solve? / 希望解决什么问题？
-      description: Describe the workflow and current limitation, without private strategy data.
+      description: Describe the workflow and current limitation, without private strategy data. / 描述当前使用流程或遇到的问题，不必提供私有数据。
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
       label: Suggested improvement / 改进建议
-      description: What would a useful result or workflow look like?
+      description: What would a useful result or workflow look like? / 怎样的改进会更有帮助？
     validations:
       required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example (optional) / 示例（可选）
+      description: Use a public or synthetic example only. / 请仅使用公开或合成示例。

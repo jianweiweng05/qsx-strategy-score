@@ -31,6 +31,9 @@ from qsx_strategy_score.profiles import PROFILE_NAMES
 from qsx_strategy_score.report import _localized_headline, render_free_pdf, render_unified_png, descriptive_lines, method_note
 
 
+FEEDBACK_URL = "https://github.com/jianweiweng05/qsx-strategy-score/issues/new?template=feature_request.yml"
+BUG_REPORT_URL = "https://github.com/jianweiweng05/qsx-strategy-score/issues/new?template=bug_report.yml"
+
 AUTO_ASSET = "__auto__"
 SKIP_ASSET = "__skip__"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -48,6 +51,10 @@ LANG_LABELS = {
 
 COPY = {
     "en": {
+        "feedback_title": "Feedback",
+        "feedback_link": "Submit an improvement suggestion",
+        "feedback_bug": "Report a bug",
+        "feedback_caution": "Ideas about scoring, results, features or usability are welcome. GitHub sign-in required; posts are public. Do not include private strategy or account data or credentials.",
         "risk_profile": "Asset-class risk profile",
         "risk_profile_auto": "Auto (asset or other)",
         "risk_profile_help": "Controls risk tolerances, not the market-price benchmark. Use the same profile when comparing scores. Uploaded benchmarks use other in Auto.",
@@ -143,6 +150,10 @@ COPY = {
         "coaching_flagged": "Clean up the backtest methodology, rule out artifacts, and run it again.",
     },
     "zh": {
+        "feedback_title": "意见与建议",
+        "feedback_link": "提交优化建议",
+        "feedback_bug": "问题反馈",
+        "feedback_caution": "欢迎提出评分方法、结果呈现、功能或使用体验建议。需登录 GitHub，内容公开，请勿填写私有策略、实盘账户信息或密钥。",
         "risk_profile": "资产风险口径",
         "risk_profile_auto": "自动（标的或 other）",
         "risk_profile_help": "影响风险容忍度，而非对照行情。比较评分时请保持口径一致。自动模式下，自定义基准使用 other。",
@@ -238,6 +249,10 @@ COPY = {
         "coaching_flagged": "先把回测方法理干净、排除假象，再跑一遍。",
     },
     "ja": {
+        "feedback_title": "無料スコアラーの改善にご協力ください",
+        "feedback_link": "改善案を送る",
+        "feedback_bug": "不具合を報告",
+        "feedback_caution": "評価方法、結果、機能、使いやすさについての提案を歓迎します。GitHub へのログインが必要で、投稿は公開されます。非公開の戦略・口座データや認証情報は入力しないでください。",
         "risk_profile": "資産リスクプロファイル",
         "risk_profile_auto": "自動（資産または other）",
         "risk_profile_help": "市場ベンチマークではなく、リスク許容度を設定します。比較時は同じ設定を使用してください。自動設定で独自のベンチマークを使う場合は other になります。",
@@ -333,6 +348,10 @@ COPY = {
         "coaching_flagged": "バックテスト手法を確認し、再実行してください。",
     },
     "ko": {
+        "feedback_title": "무료 평가 도구 개선에 참여해 주세요",
+        "feedback_link": "개선 제안 보내기",
+        "feedback_bug": "버그 신고",
+        "feedback_caution": "평가 방식, 결과, 기능, 사용성에 관한 의견을 환영합니다. GitHub 로그인 필요, 게시물은 공개됩니다. 비공개 전략·계좌 데이터 또는 인증 정보를 입력하지 마세요.",
         "risk_profile": "자산 위험 프로필",
         "risk_profile_auto": "자동 (자산 또는 other)",
         "risk_profile_help": "시장 벤치마크가 아니라 위험 허용도를 설정합니다. 점수를 비교할 때 같은 프로필을 사용하세요. 자동에서 직접 업로드한 벤치마크는 other를 사용합니다.",
@@ -428,6 +447,10 @@ COPY = {
         "coaching_flagged": "백테스트 방법을 정리하고 다시 실행하세요.",
     },
     "es": {
+        "feedback_title": "Ayúdenos a mejorar el evaluador gratuito",
+        "feedback_link": "Enviar sugerencia de mejora",
+        "feedback_bug": "Informar de un error",
+        "feedback_caution": "Agradecemos las ideas sobre puntuación, resultados, funciones o experiencia de uso. Requiere iniciar sesión en GitHub; las publicaciones son públicas. No incluya estrategias privadas, datos de cuentas ni credenciales.",
         "risk_profile": "Perfil de riesgo del activo",
         "risk_profile_auto": "Auto (activo u other)",
         "risk_profile_help": "Controla la tolerancia al riesgo, no el índice de referencia. Compare puntuaciones con el mismo perfil. Un benchmark cargado usa other en Auto.",
@@ -523,6 +546,10 @@ COPY = {
         "coaching_flagged": "Limpia la metodología del backtest y vuelve a correrlo.",
     },
     "pt-BR": {
+        "feedback_title": "Ajude a melhorar o avaliador gratuito",
+        "feedback_link": "Enviar sugestão de melhoria",
+        "feedback_bug": "Relatar um erro",
+        "feedback_caution": "Sugestões sobre pontuação, resultados, funções ou experiência de uso são bem-vindas. É necessário entrar no GitHub; as publicações são públicas. Não inclua estratégias privadas, dados de conta ou credenciais.",
         "risk_profile": "Perfil de risco do ativo",
         "risk_profile_auto": "Auto (ativo ou other)",
         "risk_profile_help": "Controla a tolerância ao risco, não o benchmark. Use o mesmo perfil ao comparar pontuações. No modo Auto, um benchmark enviado usa other.",
@@ -1578,6 +1605,13 @@ def main() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    st.markdown(
+        f"**{tr('feedback_title', lang)}** · "
+        f"[💡 {tr('feedback_link', lang)}]({FEEDBACK_URL}) · "
+        f"[{tr('feedback_bug', lang)}]({BUG_REPORT_URL})"
+    )
+    st.caption(tr("feedback_caution", lang))
 
     st.markdown(
         f"""
