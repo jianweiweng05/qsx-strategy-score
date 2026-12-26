@@ -92,6 +92,10 @@ ASSETS: List[Asset] = [
     _a("INJ", "Injective", "crypto", "binance", "INJUSDT", "altcoin", ("INJUSD", "INJUSDT")),
     _a("SUI", "Sui", "crypto", "binance", "SUIUSDT", "altcoin", ("SUIUSD", "SUIUSDT")),
     _a("ETC", "Ethereum Classic", "crypto", "binance", "ETCUSDT", "altcoin", ("ETCUSD", "ETCUSDT")),
+    # Nano: Binance XNO/USDT daily bars start 2022-01-28, so its benchmark window
+    # begins there. NANO* aliases cover exports that still use the old ticker.
+    _a("XNO", "Nano", "crypto", "binance", "XNOUSDT", "altcoin",
+       ("XNOUSD", "XNOUSDT", "NANO", "NANOUSD", "NANOUSDT")),
     # --- US broad ETFs (Yahoo) --------------------------------------------
     _a("SPY", "S&P 500 ETF", "etf", "yahoo", "SPY", "stock_index", ("ES",)),
     _a("QQQ", "Nasdaq 100 ETF", "etf", "yahoo", "QQQ", "stock_index", ("NQ",)),
