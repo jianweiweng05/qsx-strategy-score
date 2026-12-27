@@ -2,6 +2,10 @@
 
 All notable user-visible changes are recorded here. Before `v1.0`, scoring-policy changes may alter the displayed grade for the same input.
 
+## Unreleased
+
+- Add Nano (XNO) to the bundled asset library. The benchmark uses Binance XNO/USDT daily spot closes, which start on 2022-01-28. Filenames with XNO, XNOUSDT, NANO, NANOUSD or NANOUSDT resolve to it.
+
 ## v0.4.2 — 2026-12-04
 
 - Show the result of a measured fixed-exposure comparison separately from an unrun random-timing test. The bundled BTC MA200 example leads with observed return and drawdown, including both comparison values.
